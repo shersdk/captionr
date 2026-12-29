@@ -190,8 +190,7 @@ export function ModelsPage({
     <div className="page">
       <header className="page-header">
         <div>
-          <p className="eyebrow">Language models</p>
-          <h1>Small models. Wide coverage.</h1>
+          <h1>Language models</h1>
           <p className="page-subtitle">
             Each pack is about 30–38 MB and works completely offline. The active pack determines the languages available on Live.
           </p>

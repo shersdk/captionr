@@ -250,8 +250,7 @@ export function SettingsPage({
     <div className="page">
       <header className="page-header">
         <div>
-          <p className="eyebrow">Settings</p>
-          <h1>Make Captionr fit you.</h1>
+          <h1>Settings</h1>
           <p className="page-subtitle">
             Changes apply automatically. Audio and model changes take effect on the next session.
           </p>

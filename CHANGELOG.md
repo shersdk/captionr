@@ -25,6 +25,9 @@ that stay readable over the desktop without getting in the way.
   WebVTT, and TXT export. Empty sessions are automatically discarded.
 - First-run onboarding, model manager, audio-device picker, settings with
   automatic saving, and About/diagnostics page.
+- A refreshed minimal interface with a charcoal and violet palette, an icon-rail
+  navigation bar, flatter cards, compact page headers, and restyled onboarding,
+  sessions, models, settings, About, dialogs, and overlay surfaces.
 - Crash recovery for active sessions; lock-screen pause via a persistent D-Bus
   watcher; graceful SIGINT/SIGTERM shutdown that finalizes the active session.
 - Bundled GPL and third-party license notices, branded icons, Debian package,
@@ -32,6 +35,11 @@ that stay readable over the desktop without getting in the way.
 - Strict Content Security Policy, restricted opener commands, and isolated
   `CAPTIONR_HOME` support for tests.
 - GitHub Actions CI for frontend checks, workspace tests, and clippy.
+
+### Fixed
+
+- Saving overlay-related settings before the caption overlay has been shown no
+  longer triggers a background GTK panic.
 
 ### Notes
 

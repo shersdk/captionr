@@ -162,8 +162,7 @@ export function SessionsPage({ notify }: { notify: Notify }) {
     <div className="page">
       <header className="page-header">
         <div>
-          <p className="eyebrow">Local history</p>
-          <h1>Every session, kept here.</h1>
+          <h1>Sessions</h1>
           <p className="page-subtitle">
             Caption text and timings are saved on this computer. Audio is never stored.
           </p>

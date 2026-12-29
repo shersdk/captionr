@@ -327,7 +327,7 @@ Default: bottom-center of the primary monitor, a fixed-width translucent black p
 
 ### 4.3 Main window
 
-A standard desktop window with a left sidebar: **Live**, **Sessions**, **Models**, **Settings**, **About**. It is created on demand from the tray or first run; closing it hides the window but does not quit. The app starts in the tray when configured.
+A standard desktop window with a slim left icon rail (with tooltips) for **Live**, **Sessions**, **Models**, **Settings**, and **About**. It is created on demand from the tray or first run; closing it hides the window but does not quit. The app starts in the tray when configured.
 
 - **Live:** big Start/Stop control, state (off/starting/on/stopping), source pills (Microphone / System audio / Both), language selector, active model, elapsed time, live transcript with partial text marked subtly, source level meters, and a prominent hint showing the global hotkey. Changing source/language while active requires stopping; be explicit.
 - **Sessions:** searchable, filterable list (date, source, language). Detail shows full transcript, duration, source, language, timestamps. Actions: export SRT/VTT/TXT, copy, rename, delete. Empty state explains the first session.

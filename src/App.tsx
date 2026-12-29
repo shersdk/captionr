@@ -6,7 +6,6 @@ import {
   List,
   Mic,
   Settings,
-  ShieldCheck,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "./api";
@@ -55,11 +54,11 @@ const EMPTY_HOTKEY: HotkeyStatus = {
 };
 
 const NAV: { page: Page; label: string; icon: ReactNode }[] = [
-  { page: "live", label: "Live", icon: <Mic size={18} /> },
-  { page: "sessions", label: "Sessions", icon: <List size={18} /> },
-  { page: "models", label: "Models", icon: <Layers size={18} /> },
-  { page: "settings", label: "Settings", icon: <Settings size={18} /> },
-  { page: "about", label: "About", icon: <BookOpen size={18} /> },
+  { page: "live", label: "Live", icon: <Mic size={20} /> },
+  { page: "sessions", label: "Sessions", icon: <List size={20} /> },
+  { page: "models", label: "Models", icon: <Layers size={20} /> },
+  { page: "settings", label: "Settings", icon: <Settings size={20} /> },
+  { page: "about", label: "About", icon: <BookOpen size={20} /> },
 ];
 
 function App() {
@@ -327,14 +326,15 @@ function App() {
     );
   }
 
+  const captionsActive = live.phase === "captioning" || live.phase === "starting";
+
   return (
     <div className="app-layout">
       <aside className="sidebar">
-        <div className="brand">
+        <div className="brand" title="Captionr" aria-label="Captionr">
           <span className="brand-icon">
-            <Captions size={18} />
+            <Captions size={19} />
           </span>
-          <span className="brand-name">Captionr</span>
         </div>
 
         <nav className="sidebar-nav" aria-label="Main navigation">
@@ -344,32 +344,25 @@ function App() {
               type="button"
               className={`nav-item ${page === item.page ? "is-active" : ""}`}
               aria-current={page === item.page ? "page" : undefined}
+              aria-label={
+                item.page === "live" && captionsActive
+                  ? `${item.label} — captions on`
+                  : item.label
+              }
+              title={
+                item.page === "live" && captionsActive
+                  ? `${item.label} — captions on`
+                  : item.label
+              }
               onClick={() => setPage(item.page)}
             >
               {item.icon}
-              <span>{item.label}</span>
-              {item.page === "live" &&
-              (live.phase === "captioning" || live.phase === "starting") ? (
-                <span className="nav-live-dot" aria-label="Captions are recording" />
+              {item.page === "live" && captionsActive ? (
+                <span className="nav-live-dot" aria-hidden="true" />
               ) : null}
             </button>
           ))}
         </nav>
-
-        <div className="sidebar-footer">
-          <div className="sidebar-privacy">
-            <ShieldCheck size={16} />
-            <span>On-device. No accounts.</span>
-          </div>
-          <button
-            type="button"
-            className="sidebar-version"
-            onClick={() => setPage("about")}
-            title="About Captionr"
-          >
-            v{appInfo?.version ?? "0.1.0"} · GPL-3.0+
-          </button>
-        </div>
       </aside>
 
       <main className="main-content" aria-label={pageTitle}>

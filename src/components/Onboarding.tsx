@@ -12,7 +12,6 @@ import {
   Mic,
   Monitor,
   Search,
-  ShieldCheck,
   Type,
   Volume2,
 } from "lucide-react";
@@ -244,36 +243,17 @@ export function Onboarding({
 
   return (
     <div className="onboarding-shell">
-      <aside className="onboarding-rail">
-        <div className="brand-mark">
+      <header className="onboarding-topbar">
+        <div className="onboarding-brand" title="Captionr" aria-label="Captionr">
           <span className="brand-icon">
-            <Captions size={19} />
+            <Captions size={18} />
           </span>
           <span className="brand-name">Captionr</span>
         </div>
-        <div className="onboarding-rail-copy">
-          <p className="eyebrow">First-run setup</p>
-          <h2>One small step to captions everywhere.</h2>
-          <p>
-            Everything is processed on this computer. No account, no cloud, no audio saved.
-          </p>
-        </div>
-        <ol className="step-list" aria-label="Setup steps">
-          {STEPS.map((label, index) => (
-            <li
-              key={label}
-              className={`${index === step ? "is-current" : ""} ${index < step ? "is-done" : ""}`}
-            >
-              <span className="step-number">{index < step ? <Check size={13} /> : index + 1}</span>
-              <span>{label}</span>
-            </li>
-          ))}
-        </ol>
-        <div className="onboarding-rail-footer">
-          <ShieldCheck size={16} />
-          <span>Private by design</span>
-        </div>
-      </aside>
+        <span className="onboarding-step-count">
+          {step + 1} / {STEPS.length}
+        </span>
+      </header>
 
       <main className="onboarding-panel">
         <div className="onboarding-progress" aria-hidden="true">
@@ -683,9 +663,6 @@ export function Onboarding({
               </Button>
             ) : null}
           </div>
-          <span className="onboarding-step-count">
-            {step + 1} / {STEPS.length}
-          </span>
           <div className="onboarding-footer-right">
             {step === STEPS.length - 1 ? (
               <Button

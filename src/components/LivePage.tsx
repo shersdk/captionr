@@ -121,10 +121,9 @@ export function LivePage({
     <div className="page">
       <header className="page-header">
         <div>
-          <p className="eyebrow">Live captions</p>
-          <h1>What you hear, in words.</h1>
+          <h1>Live captions</h1>
           <p className="page-subtitle">
-            Captions appear in a click-through overlay above your desktop. Nothing leaves this computer.
+            Click-through captions above your desktop. Audio stays in memory.
           </p>
         </div>
         <span className={`status-pill status-${live.phase}`}>
@@ -295,24 +294,9 @@ export function LivePage({
         </div>
       </section>
 
-      <div className="quick-info-grid">
-        <div className="quick-card">
-          <h3>Private by design</h3>
-          <p>Audio stays in memory. Captions are saved only in local history.</p>
-        </div>
-        <div className="quick-card">
-          <h3>Overlay ready</h3>
-          <p>Adjust text size, position, opacity, and monitor in Settings.</p>
-        </div>
-        <div className="quick-card">
-          <h3>Captions on demand</h3>
-          <p>
-            {hotkey.ok
-              ? `Press ${hotkey.shortcut ?? config.general.toggle_shortcut} from anywhere.`
-              : "Use the tray or the button above if the shortcut is unavailable."}
-          </p>
-        </div>
-      </div>
+      <p className="live-footnote">
+        On-device · audio stays in memory · caption history is local · overlay options live in Settings
+      </p>
     </div>
   );
 }

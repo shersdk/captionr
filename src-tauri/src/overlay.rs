@@ -54,11 +54,10 @@ pub fn apply_layout(app: &AppHandle, settings: &OverlaySettings) {
     let app = app.clone();
     let settings = settings.clone();
     let _ = app.clone().run_on_main_thread(move || {
-        if let Some(window) = app.get_webview_window(LABEL) {
-            if let Err(error) = configure_linux_overlay(&window, &settings, false) {
-                log::warn!("could not apply overlay layout: {error}");
-            }
-            let _ = window.set_ignore_cursor_events(true);
+        if let Some(window) = app.get_webview_window(LABEL)
+            && let Err(error) = configure_linux_overlay(&window, &settings, false)
+        {
+            log::warn!("could not apply overlay layout: {error}");
         }
     });
 }

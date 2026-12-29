@@ -48,8 +48,7 @@ export function AboutPage({
     <div className="page">
       <header className="page-header">
         <div>
-          <p className="eyebrow">About</p>
-          <h1>Captionr</h1>
+          <h1>About Captionr</h1>
           <p className="page-subtitle">
             Real-time, on-device captions for the Linux desktop. Built around TinyASR.
           </p>
