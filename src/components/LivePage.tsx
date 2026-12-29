@@ -170,10 +170,17 @@ export function LivePage({
                   : "Start captions, then speak or play something. Press the shortcut from any application."}
           </p>
           <div className="hotkey-row">
-            <span className="shortcut-chip">
-              <Keyboard size={15} aria-hidden="true" />
-              <kbd>{hotkey.shortcut ?? config.general.toggle_shortcut}</kbd>
-            </span>
+            {hotkey.ok && hotkey.shortcut ? (
+              <span className="shortcut-chip">
+                <Keyboard size={15} aria-hidden="true" />
+                <kbd>{hotkey.shortcut}</kbd>
+              </span>
+            ) : (
+              <span className="shortcut-chip shortcut-chip-unset">
+                <Keyboard size={15} aria-hidden="true" />
+                <span>Shortcut not set</span>
+              </span>
+            )}
             <span className="hotkey-note">
               {hotkey.ok
                 ? "Works from any app."

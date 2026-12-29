@@ -9,6 +9,7 @@ import type {
   ModelsView,
   SessionDetail,
   SessionSummary,
+  UpdateInfo,
 } from "./types";
 
 export const api = {
@@ -37,4 +38,7 @@ export const api = {
   copyText: (text: string) => invoke<void>("copy_text", { text }),
   openUrl: (url: string) => invoke<void>("open_url", { url }),
   openPath: (path: string) => invoke<void>("open_path", { path }),
+  checkForUpdates: () => invoke<UpdateInfo>("check_for_updates"),
+  registerHotkey: () => invoke<void>("register_hotkey"),
+  openHotkeySettings: () => invoke<void>("open_hotkey_settings"),
 };

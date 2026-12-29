@@ -453,29 +453,140 @@ pub async fn export_session(
     Ok(Some(path.display().to_string()))
 }
 
+#[derive(serde::Serialize)]
+pub struct UpdateInfo {
+    current_version: String,
+    latest_version: String,
+    available: bool,
+    url: String,
+    name: String,
+    notes: String,
+}
+
+fn check_for_updates_blocking(current: &str) -> Result<UpdateInfo, String> {
+    let client = reqwest::blocking::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .user_agent(format!("Captionr/{current}"))
+        .build()
+        .map_err(|error| error.to_string())?;
+    let response = client
+        .get("https://api.github.com/repos/shersdk/captionr/releases/latest")
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .map_err(|error| format!("Could not reach GitHub: {error}"))?;
+    if !response.status().is_success() {
+        return Err(match response.status().as_u16() {
+            404 => "No published release was found.".into(),
+            403 => "GitHub rate-limited this check. Try again later.".into(),
+            status => format!("GitHub returned {status}."),
+        });
+    }
+    let release: serde_json::Value = serde_json::from_str(
+        &response
+            .text()
+            .map_err(|error| format!("Could not read the release details: {error}"))?,
+    )
+    .map_err(|error| format!("Could not parse the release details: {error}"))?;
+    let tag = release["tag_name"]
+        .as_str()
+        .ok_or_else(|| "The latest release has no version tag.".to_string())?;
+    let latest = semver::Version::parse(tag.trim_start_matches('v'))
+        .map_err(|error| format!("Unrecognized release tag {tag}: {error}"))?;
+    let current_parsed = semver::Version::parse(current)
+        .map_err(|error| format!("Unrecognized current version {current}: {error}"))?;
+    Ok(UpdateInfo {
+        current_version: current.to_string(),
+        latest_version: latest.to_string(),
+        available: latest > current_parsed,
+        url: release["html_url"].as_str().unwrap_or_default().to_string(),
+        name: release["name"].as_str().unwrap_or(tag).to_string(),
+        notes: release["body"].as_str().unwrap_or_default().to_string(),
+    })
+}
+
+#[tauri::command]
+pub async fn check_for_updates(app: AppHandle) -> Result<UpdateInfo, String> {
+    let current = app.package_info().version.to_string();
+    tauri::async_runtime::spawn_blocking(move || check_for_updates_blocking(&current))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+pub fn register_hotkey(app: AppHandle, state: State<'_, Arc<SharedState>>) -> Result<(), String> {
+    let shortcut = state.config_snapshot().general.toggle_shortcut;
+    crate::hotkey::register(&app, &state, &shortcut);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn open_hotkey_settings() -> Result<(), String> {
+    caption_platform::portal_shortcuts::configure_shortcuts()
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[cfg(target_os = "linux")]
 #[tauri::command]
 pub fn copy_text(text: String) -> Result<(), String> {
-    let mut clipboard = arboard::Clipboard::new().map_err(|error| error.to_string())?;
-    clipboard.set_text(text).map_err(|error| error.to_string())
+    let display = gtk::gdk::Display::default()
+        .ok_or_else(|| "No display is available for the clipboard.".to_string())?;
+    let clipboard = gtk::Clipboard::default(&display)
+        .ok_or_else(|| "The system clipboard is not available.".to_string())?;
+    clipboard.set_text(&text);
+    Ok(())
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+pub fn copy_text(_text: String) -> Result<(), String> {
+    Err("Clipboard copy is only available on Linux in this release.".into())
 }
 
 #[tauri::command]
 pub fn open_url(app: AppHandle, url: String) -> Result<(), String> {
-    let allowed = url.starts_with("https://github.com/shersdk/captionr")
-        || url.starts_with("https://github.com/dkaraush/tinyasr")
-        || url.starts_with("https://huggingface.co/TelegramMessenger/TinyASR");
+    let parsed = reqwest::Url::parse(&url).map_err(|_| "That link is not valid.".to_string())?;
+    if parsed.scheme() != "https" {
+        return Err("Only HTTPS links are allowed.".into());
+    }
+    let host = parsed.host_str().unwrap_or_default();
+    let path = parsed.path();
+    let allowed = match host {
+        "github.com" => {
+            path.starts_with("/shersdk/captionr") || path.starts_with("/dkaraush/tinyasr")
+        }
+        "huggingface.co" => path.starts_with("/TelegramMessenger/TinyASR"),
+        _ => false,
+    };
     if !allowed {
         return Err("That link is not allowed.".into());
     }
     app.opener()
-        .open_url(url, None::<&str>)
+        .open_url(parsed.as_str(), None::<&str>)
         .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
-pub fn open_path(app: AppHandle, path: String) -> Result<(), String> {
+pub fn open_path(
+    app: AppHandle,
+    state: State<'_, Arc<SharedState>>,
+    path: String,
+) -> Result<(), String> {
+    let requested = std::fs::canonicalize(&path)
+        .map_err(|error| format!("That folder is not available: {error}"))?;
+    let allowed = [
+        &state.paths.config_dir,
+        &state.paths.data_dir,
+        &state.paths.state_dir,
+    ]
+    .iter()
+    .filter_map(|root| std::fs::canonicalize(root).ok())
+    .any(|root| requested.starts_with(&root));
+    if !allowed {
+        return Err("That folder is outside Captionr's data.".into());
+    }
     app.opener()
-        .open_path(path, None::<&str>)
+        .open_path(requested.to_string_lossy(), None::<&str>)
         .map_err(|error| error.to_string())
 }
 

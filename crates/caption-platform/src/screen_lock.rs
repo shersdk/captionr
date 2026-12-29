@@ -8,6 +8,22 @@ use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
+use std::time::Duration;
+
+use futures_util::StreamExt;
+
+const SCREEN_SAVERS: &[(&str, &str, &str)] = &[
+    (
+        "org.freedesktop.ScreenSaver",
+        "/org/freedesktop/ScreenSaver",
+        "org.freedesktop.ScreenSaver",
+    ),
+    (
+        "org.gnome.ScreenSaver",
+        "/org/gnome/ScreenSaver",
+        "org.gnome.ScreenSaver",
+    ),
+];
 
 /// A running lock watcher. Dropping it stops notifications.
 pub struct LockWatcher {
@@ -26,7 +42,9 @@ impl Drop for LockWatcher {
 
 /// Start watching the freedesktop ScreenSaver service for lock/unlock.
 ///
-/// Returns an error string when no compatible D-Bus service is available.
+/// Returns an error string when the watcher thread cannot be started. The
+/// watcher reconnects automatically when the session's screen-saver service is
+/// replaced or restarted.
 pub fn spawn_watcher<F>(on_change: F) -> Result<LockWatcher, String>
 where
     F: Fn(bool) + Send + 'static,
@@ -35,7 +53,19 @@ where
     let stop_thread = Arc::clone(&stop);
     let join = std::thread::Builder::new()
         .name("captionr-screen-lock".into())
-        .spawn(move || run(stop_thread, on_change))
+        .spawn(move || {
+            let runtime = match tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+            {
+                Ok(runtime) => runtime,
+                Err(error) => {
+                    log::warn!("screen lock watcher runtime unavailable: {error}");
+                    return;
+                }
+            };
+            runtime.block_on(run(stop_thread, on_change));
+        })
         .map_err(|error| error.to_string())?;
     Ok(LockWatcher {
         stop,
@@ -43,44 +73,73 @@ where
     })
 }
 
-fn run<F>(stop: Arc<AtomicBool>, on_change: F)
+async fn run<F>(stop: Arc<AtomicBool>, on_change: F)
 where
     F: Fn(bool) + Send + 'static,
 {
-    // The D-Bus implementation is added in the Linux integration layer. Until
-    // then, poll the KDE screen-saver's Active state conservatively.
-    let mut last = false;
+    let mut last_error = String::new();
     while !stop.load(Ordering::Relaxed) {
-        if let Ok(active) = screen_saver_active() {
-            if active != last {
-                last = active;
-                on_change(active);
+        match watch_once(&stop, &on_change).await {
+            Ok(()) => {}
+            Err(error) => {
+                if error != last_error {
+                    log::warn!("{error}");
+                    last_error = error;
+                }
             }
         }
-        std::thread::sleep(std::time::Duration::from_millis(1000));
+        tokio::time::sleep(Duration::from_secs(2)).await;
     }
 }
 
-fn screen_saver_active() -> Result<bool, String> {
-    // `gdbus` ships with the GLib stack present on every supported Linux
-    // desktop. This is a best-effort feature; a missing binary simply disables
-    // lock-screen pausing rather than breaking the app.
-    let output = std::process::Command::new("gdbus")
-        .args([
-            "call",
-            "--session",
-            "--dest",
-            "org.freedesktop.ScreenSaver",
-            "--object-path",
-            "/org/freedesktop/ScreenSaver",
-            "--method",
-            "org.freedesktop.ScreenSaver.GetActive",
-        ])
-        .output()
-        .map_err(|error| error.to_string())?;
-    if !output.status.success() {
-        return Err("ScreenSaver D-Bus call failed".into());
+async fn watch_once<F>(stop: &Arc<AtomicBool>, on_change: &F) -> Result<(), String>
+where
+    F: Fn(bool) + Send + 'static,
+{
+    let connection = ashpd::zbus::Connection::session()
+        .await
+        .map_err(|error| format!("screen lock watcher could not connect to D-Bus: {error}"))?;
+
+    for (destination, path, interface) in SCREEN_SAVERS {
+        let proxy =
+            match ashpd::zbus::Proxy::new(&connection, *destination, *path, *interface).await {
+                Ok(proxy) => proxy,
+                Err(_) => continue,
+            };
+        let active: bool = match proxy.call("GetActive", &()).await {
+            Ok(active) => active,
+            Err(_) => continue,
+        };
+        on_change(active);
+        let mut signals = proxy
+            .receive_signal("ActiveChanged")
+            .await
+            .map_err(|error| {
+                format!("screen lock watcher could not subscribe to signals: {error}")
+            })?;
+
+        loop {
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_secs(1)) => {
+                    if stop.load(Ordering::Relaxed) {
+                        return Ok(());
+                    }
+                }
+                signal = signals.next() => {
+                    match signal {
+                        Some(message) => {
+                            if let Ok(changed) = message.body().deserialize::<bool>() {
+                                on_change(changed);
+                            }
+                        }
+                        None => {
+                            return Err("screen lock watcher lost its D-Bus signal stream".into());
+                        }
+                    }
+                }
+            }
+        }
     }
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    Ok(stdout.contains("true"))
+
+    Err("no ScreenSaver D-Bus service was found".into())
 }

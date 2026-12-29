@@ -1,6 +1,7 @@
 import {
   Check,
   ChevronDown,
+  ExternalLink,
   FolderOpen,
   Keyboard,
   Layers,
@@ -24,6 +25,7 @@ import type {
   LiveSnapshot,
   Notify,
   OverlaySettings,
+  UpdateInfo,
 } from "../types";
 import { OverlayPreview } from "./OverlayPreview";
 import {
@@ -110,6 +112,9 @@ export function SettingsPage({
   onSaveConfig,
   refreshAudio,
   notify,
+  updateInfo,
+  checkingUpdates,
+  onCheckUpdates,
 }: {
   config: AppConfig;
   live: LiveSnapshot;
@@ -120,10 +125,14 @@ export function SettingsPage({
   onSaveConfig: (config: AppConfig) => Promise<AppConfig>;
   refreshAudio: () => Promise<void>;
   notify: Notify;
+  updateInfo: UpdateInfo | null;
+  checkingUpdates: boolean;
+  onCheckUpdates: () => Promise<void>;
 }) {
   const [draft, setDraft] = useState(config);
   const [saving, setSaving] = useState(false);
   const [refreshingAudio, setRefreshingAudio] = useState(false);
+  const [shortcutBusy, setShortcutBusy] = useState(false);
   const [clearTarget, setClearTarget] = useState(false);
   const [clearing, setClearing] = useState(false);
   const savedRef = useRef(JSON.stringify(config));
@@ -181,6 +190,29 @@ export function SettingsPage({
       notify(String(error), "error");
     } finally {
       setRefreshingAudio(false);
+    }
+  }
+
+  async function retryShortcut() {
+    setShortcutBusy(true);
+    try {
+      await api.registerHotkey();
+      notify("Asking your desktop to register the shortcut…");
+    } catch (error) {
+      notify(String(error), "error");
+    } finally {
+      setShortcutBusy(false);
+    }
+  }
+
+  async function openShortcutSettings() {
+    setShortcutBusy(true);
+    try {
+      await api.openHotkeySettings();
+    } catch (error) {
+      notify(String(error), "error");
+    } finally {
+      setShortcutBusy(false);
     }
   }
 
@@ -458,34 +490,76 @@ export function SettingsPage({
           >
             <div className="shortcut-settings">
               <div className="shortcut-current">
-                <kbd>{hotkey.shortcut ?? config.general.toggle_shortcut}</kbd>
+                {hotkey.ok && hotkey.shortcut ? (
+                  <kbd>{hotkey.shortcut}</kbd>
+                ) : (
+                  <span className="shortcut-unset">Not assigned</span>
+                )}
                 <span className={`hotkey-state ${hotkey.ok ? "is-ok" : "is-warn"}`}>
                   {hotkey.ok ? "Registered" : "Not registered"}
                 </span>
               </div>
               <p className="hint">{hotkey.message}</p>
             </div>
-            <div className="field">
-              <label htmlFor="settings-shortcut">Preferred shortcut</label>
-              <input
-                id="settings-shortcut"
-                type="text"
-                value={draft.general.toggle_shortcut}
-                disabled={active}
-                spellCheck={false}
-                onChange={(event) =>
-                  update((current) => ({
-                    ...current,
-                    general: { ...current.general, toggle_shortcut: event.target.value },
-                  }))
-                }
-              />
-              <p className="hint">
-                {hotkey.backend === "portal"
-                  ? "On Wayland your desktop may show a confirmation dialog. You can also change this in System Settings → Shortcuts."
-                  : "Use a chord like Ctrl+Alt+C. The shortcut is registered with X11 while the app is running."}
-              </p>
-            </div>
+            {hotkey.backend !== "portal" ? (
+              <div className="field">
+                <label htmlFor="settings-shortcut">Preferred shortcut</label>
+                <input
+                  id="settings-shortcut"
+                  type="text"
+                  value={draft.general.toggle_shortcut}
+                  disabled={active}
+                  spellCheck={false}
+                  onChange={(event) =>
+                    update((current) => ({
+                      ...current,
+                      general: { ...current.general, toggle_shortcut: event.target.value },
+                    }))
+                  }
+                />
+                <p className="hint">
+                  Use a chord like Ctrl+Alt+C. The shortcut is registered with X11 while the app is running.
+                </p>
+                {!hotkey.ok ? (
+                  <div className="inline-actions">
+                    <Button
+                      variant="secondary"
+                      icon={<RefreshCw size={15} className={shortcutBusy ? "spin" : ""} />}
+                      disabled={shortcutBusy || active}
+                      onClick={() => void retryShortcut()}
+                    >
+                      Try again
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <>
+                <p className="hint">
+                  Use your desktop’s shortcut settings to choose or change this key, or to restore it if it was removed. Changes are reflected here automatically.
+                </p>
+                <div className="inline-actions">
+                  <Button
+                    variant="secondary"
+                    icon={<ExternalLink size={15} />}
+                    disabled={shortcutBusy}
+                    onClick={() => void openShortcutSettings()}
+                  >
+                    {hotkey.ok ? "Change shortcut" : "Open shortcut settings"}
+                  </Button>
+                  {!hotkey.ok ? (
+                    <Button
+                      variant="ghost"
+                      icon={<RefreshCw size={15} className={shortcutBusy ? "spin" : ""} />}
+                      disabled={shortcutBusy || active}
+                      onClick={() => void retryShortcut()}
+                    >
+                      Try again
+                    </Button>
+                  ) : null}
+                </div>
+              </>
+            )}
           </Section>
 
           <Section
@@ -565,6 +639,43 @@ export function SettingsPage({
               label="Check for updates"
               description="Captionr checks for new releases but never sends caption data or telemetry."
             />
+            <div className="update-row">
+              <div>
+                <span className="field-label">Version {appInfo?.version ?? "1.0.0"}</span>
+                {updateInfo ? (
+                  <p className={updateInfo.available ? "update-available" : "hint"}>
+                    {updateInfo.available
+                      ? `Version ${updateInfo.latest_version} is available.`
+                      : "You’re running the latest version."}
+                  </p>
+                ) : (
+                  <p className="hint">Check GitHub for a newer release.</p>
+                )}
+              </div>
+              <div className="inline-actions">
+                <Button
+                  variant="secondary"
+                  icon={<RefreshCw size={15} className={checkingUpdates ? "spin" : ""} />}
+                  disabled={checkingUpdates}
+                  onClick={() => void onCheckUpdates()}
+                >
+                  {checkingUpdates ? "Checking…" : "Check now"}
+                </Button>
+                {updateInfo?.available && updateInfo.url ? (
+                  <Button
+                    variant="ghost"
+                    icon={<ExternalLink size={15} />}
+                    onClick={() =>
+                      void api
+                        .openUrl(updateInfo.url)
+                        .catch((error) => notify(String(error), "error"))
+                    }
+                  >
+                    Release notes
+                  </Button>
+                ) : null}
+              </div>
+            </div>
             {appInfo ? (
               <p className="hint">
                 Active language: {activePackLanguage} · Model revision {appInfo.model_revision.slice(0, 8)}

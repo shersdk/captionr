@@ -18,9 +18,10 @@ tauri-build = { version = "2", features = [] }
 caption-audio = { path = "../crates/caption-audio" }
 caption-core = { path = "../crates/caption-core" }
 caption-platform = { path = "../crates/caption-platform" }
-arboard = "3"
 crossbeam-channel = "0.5"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+semver = "1"
 log.workspace = true
 serde.workspace = true
 serde_json.workspace = true

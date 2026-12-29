@@ -10,15 +10,21 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { api } from "../api";
-import type { AppInfo, Notify } from "../types";
+import type { AppInfo, Notify, UpdateInfo } from "../types";
 import { Button, Spinner } from "./ui";
 
 export function AboutPage({
   appInfo,
   notify,
+  updateInfo,
+  checkingUpdates,
+  onCheckUpdates,
 }: {
   appInfo: AppInfo | null;
   notify: Notify;
+  updateInfo: UpdateInfo | null;
+  checkingUpdates: boolean;
+  onCheckUpdates: () => Promise<void>;
 }) {
   const [opening, setOpening] = useState(false);
 
@@ -109,6 +115,40 @@ export function AboutPage({
             >
               TinyASR
             </Button>
+          </div>
+        </section>
+
+        <section className="about-card">
+          <h3>Software updates</h3>
+          <p>
+            Captionr checks GitHub Releases for a newer version and links to the release notes. It never downloads or runs an update without your action.
+          </p>
+          <p className={updateInfo?.available ? "update-available" : "about-small"}>
+            {updateInfo
+              ? updateInfo.available
+                ? `Version ${updateInfo.latest_version} is available. You have ${updateInfo.current_version}.`
+                : `You’re running the latest version (${updateInfo.current_version}).`
+              : "Automatic checks run at launch when enabled in Settings."}
+          </p>
+          <div className="about-links">
+            <Button
+              variant="ghost"
+              icon={<RotateCw size={15} className={checkingUpdates ? "spin" : ""} />}
+              onClick={() => void onCheckUpdates()}
+              disabled={checkingUpdates}
+            >
+              {checkingUpdates ? "Checking…" : "Check for updates"}
+            </Button>
+            {updateInfo?.available && updateInfo.url ? (
+              <Button
+                variant="ghost"
+                icon={<ExternalLink size={15} />}
+                disabled={opening}
+                onClick={() => void open(updateInfo.url)}
+              >
+                Release notes
+              </Button>
+            ) : null}
           </div>
         </section>
 

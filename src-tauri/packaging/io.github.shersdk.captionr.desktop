@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Captionr
+Comment=Real-time, on-device captions
+Exec=captionr
+Icon=captionr
+Terminal=false
+Categories=Utility;
+StartupWMClass=captionr
+NoDisplay=true

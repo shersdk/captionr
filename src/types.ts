@@ -166,3 +166,12 @@ export interface ToastMessage {
 export type Notify = (message: string, kind?: ToastKind) => void;
 
 export type Page = "live" | "sessions" | "models" | "settings" | "about";
+
+export interface UpdateInfo {
+  current_version: string;
+  latest_version: string;
+  available: boolean;
+  url: string;
+  name: string;
+  notes: string;
+}

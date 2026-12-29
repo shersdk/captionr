@@ -25,12 +25,20 @@ pub fn create(app: &AppHandle, settings: &OverlaySettings) -> tauri::Result<Webv
     Ok(window)
 }
 
-pub fn show(app: &AppHandle) -> tauri::Result<()> {
-    if let Some(window) = app.get_webview_window(LABEL) {
-        window.show()?;
-        window.set_ignore_cursor_events(true)?;
-    }
-    Ok(())
+pub fn show(app: &AppHandle, settings: &OverlaySettings) {
+    let app = app.clone();
+    let settings = settings.clone();
+    let _ = app.clone().run_on_main_thread(move || {
+        if let Some(window) = app.get_webview_window(LABEL) {
+            if let Err(error) = configure_linux_overlay(&window, &settings, false) {
+                log::warn!("could not position the caption overlay: {error}");
+            }
+            if let Err(error) = window.show() {
+                log::warn!("could not show the caption overlay: {error}");
+            }
+            let _ = window.set_ignore_cursor_events(true);
+        }
+    });
 }
 
 pub fn hide(app: &AppHandle) -> tauri::Result<()> {

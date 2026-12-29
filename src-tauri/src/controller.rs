@@ -306,7 +306,7 @@ impl Controller {
             live.model_ready = live.model_ready
                 && live.model_pack_loaded.as_deref() == Some(config.model_pack.as_str());
         });
-        let _ = overlay::show(&self.app);
+        overlay::show(&self.app, &config.overlay);
 
         let model_paths = match self.shared.models.ensure_installed(&config.model_pack) {
             Ok(paths) => paths,
@@ -543,19 +543,24 @@ impl Controller {
                 };
                 runtime.final_words.extend(words.iter().cloned());
                 runtime.clear_partial();
+                let mut saved = false;
                 if let Some(session_id) = runtime.session_id.as_deref() {
-                    if let Err(error) = self
+                    match self
                         .shared
                         .store
                         .lock()
                         .expect("store lock")
                         .append_words(session_id, &words)
                     {
-                        log::error!("could not save caption words: {error}");
+                        Ok(()) => saved = true,
+                        Err(error) => log::error!("could not save caption words: {error}"),
                     }
                 }
                 let display = runtime.display_text();
                 self.publish(|live| live.display_text = display);
+                if saved {
+                    self.emit_sessions_changed();
+                }
             }
             EngineEvent::Replace { words } => {
                 let Some(runtime) = self.runtime.as_mut() else {
@@ -563,19 +568,24 @@ impl Controller {
                 };
                 runtime.final_words = words.clone();
                 runtime.clear_partial();
+                let mut saved = false;
                 if let Some(session_id) = runtime.session_id.as_deref() {
-                    if let Err(error) = self
+                    match self
                         .shared
                         .store
                         .lock()
                         .expect("store lock")
                         .replace_words(session_id, &words)
                     {
-                        log::error!("could not replace caption words: {error}");
+                        Ok(()) => saved = true,
+                        Err(error) => log::error!("could not replace caption words: {error}"),
                     }
                 }
                 let display = runtime.display_text();
                 self.publish(|live| live.display_text = display);
+                if saved {
+                    self.emit_sessions_changed();
+                }
             }
             EngineEvent::Eou { .. } => {}
             EngineEvent::SessionFinished { duration_seconds } => {
@@ -637,7 +647,7 @@ impl Controller {
         runtime.stop_capture();
         let duration_ms = (duration_seconds * 1000.0).round().max(0.0) as i64;
         let interrupted = runtime.interrupted;
-        self.persist_finished(&mut runtime, duration_ms, interrupted, false);
+        self.persist_finished(&mut runtime, duration_ms, interrupted, true);
         let display = runtime.display_text();
         let error = runtime.error.clone();
         let phase = if error.is_some() {

@@ -2740,3 +2740,36 @@ kbd {
     transition: opacity 120ms ease;
   }
 }
+
+.update-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.update-row .inline-actions {
+  margin: 0;
+}
+
+.update-available {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.shortcut-chip-unset {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.shortcut-unset {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}

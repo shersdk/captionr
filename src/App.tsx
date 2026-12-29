@@ -8,7 +8,7 @@ import {
   Settings,
   ShieldCheck,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "./api";
 import { AboutPage } from "./components/AboutPage";
 import { LivePage } from "./components/LivePage";
@@ -29,6 +29,7 @@ import type {
   ModelsView,
   Page,
   ToastMessage,
+  UpdateInfo,
 } from "./types";
 import "./styles.css";
 
@@ -74,6 +75,9 @@ function App() {
   const [fatal, setFatal] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [downloads, setDownloads] = useState<Record<string, DownloadProgress>>({});
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [checkingUpdates, setCheckingUpdates] = useState(false);
+  const autoChecked = useRef(false);
   const notify = useNotify(setToasts);
 
   const refreshModels = useCallback(async () => {
@@ -185,6 +189,44 @@ function App() {
       unlisteners.forEach((unlisten) => unlisten());
     };
   }, [notify, refreshModels]);
+
+  useEffect(() => {
+    if (autoChecked.current) return;
+    if (!config?.onboarding_complete || !config.general.check_updates) return;
+    autoChecked.current = true;
+    let cancelled = false;
+    void api
+      .checkForUpdates()
+      .then((info) => {
+        if (cancelled) return;
+        setUpdateInfo(info);
+        if (info.available) {
+          notify(`Captionr ${info.latest_version} is available. See Settings or About.`);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [config?.onboarding_complete, config?.general.check_updates, notify]);
+
+  const checkUpdates = useCallback(async () => {
+    setCheckingUpdates(true);
+    try {
+      const info = await api.checkForUpdates();
+      setUpdateInfo(info);
+      notify(
+        info.available
+          ? `Captionr ${info.latest_version} is available.`
+          : "Captionr is up to date.",
+        info.available ? "info" : "success",
+      );
+    } catch (error) {
+      notify(String(error), "error");
+    } finally {
+      setCheckingUpdates(false);
+    }
+  }, [notify]);
 
   const onSaveConfig = useCallback(
     async (next: AppConfig) => {
@@ -369,9 +411,20 @@ function App() {
             onSaveConfig={onSaveConfig}
             refreshAudio={refreshAudio}
             notify={notify}
+            updateInfo={updateInfo}
+            checkingUpdates={checkingUpdates}
+            onCheckUpdates={checkUpdates}
           />
         ) : null}
-        {page === "about" ? <AboutPage appInfo={appInfo} notify={notify} /> : null}
+        {page === "about" ? (
+          <AboutPage
+            appInfo={appInfo}
+            notify={notify}
+            updateInfo={updateInfo}
+            checkingUpdates={checkingUpdates}
+            onCheckUpdates={checkUpdates}
+          />
+        ) : null}
         {!NAV.some((item) => item.page === page) ? (
           <EmptyState icon={<Captions size={22} />} title="Page not found" />
         ) : null}

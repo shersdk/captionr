@@ -47,6 +47,25 @@ fn register_portal(app: &AppHandle, shared: &Arc<SharedState>, shortcut: &str) {
     let shared = Arc::clone(shared);
     let control = shared.control.clone();
     let shortcut = shortcut.to_string();
+    let app_changed = app.clone();
+    let shared_changed = Arc::clone(&shared);
+    let on_changed = move |trigger: String| {
+        let bound = !trigger.trim().is_empty();
+        publish_status(
+            &app_changed,
+            &shared_changed,
+            HotkeyStatus {
+                backend: "portal".into(),
+                ok: bound,
+                message: if bound {
+                    "Configured through the system shortcuts portal".into()
+                } else {
+                    "The shortcut is not assigned. Open Settings → Shortcut to assign one.".into()
+                },
+                shortcut: if bound { Some(trigger) } else { None },
+            },
+        );
+    };
     tauri::async_runtime::spawn(async move {
         let result = caption_platform::portal_shortcuts::register_toggle(
             "captionr-toggle-captions",
@@ -55,20 +74,32 @@ fn register_portal(app: &AppHandle, shared: &Arc<SharedState>, shortcut: &str) {
             move || {
                 let _ = control.send(ControllerCommand::Toggle);
             },
+            on_changed,
         )
         .await;
         match result {
             Ok(handle) => {
+                let actual = handle.trigger().to_string();
+                let bound = !actual.trim().is_empty();
                 *shared.portal_hotkey.lock().expect("portal lock") = Some(handle);
-                log::info!("global shortcut registered through the portal: {shortcut}");
+                if bound {
+                    log::info!("global shortcut registered through the portal: {actual}");
+                } else {
+                    log::warn!("the desktop has not assigned a key to the Captionr shortcut yet");
+                }
                 publish_status(
                     &app,
                     &shared,
                     HotkeyStatus {
                         backend: "portal".into(),
-                        ok: true,
-                        message: "Configured through the system shortcuts portal".into(),
-                        shortcut: Some(shortcut),
+                        ok: bound,
+                        message: if bound {
+                            "Configured through the system shortcuts portal".into()
+                        } else {
+                            "The shortcut is not assigned. Open Settings → Shortcut to assign one."
+                                .into()
+                        },
+                        shortcut: if bound { Some(actual) } else { None },
                     },
                 );
             }
@@ -81,9 +112,9 @@ fn register_portal(app: &AppHandle, shared: &Arc<SharedState>, shortcut: &str) {
                         backend: "portal".into(),
                         ok: false,
                         message: format!(
-                            "No global shortcut. Use the tray or bind `captionr --toggle` in system settings. ({error})"
+                            "The desktop did not bind a shortcut. Use the tray, or assign one in Settings → Shortcut. ({error})"
                         ),
-                        shortcut: Some(shortcut),
+                        shortcut: None,
                     },
                 );
             }
@@ -130,7 +161,7 @@ fn register_x11(app: &AppHandle, shared: &Arc<SharedState>, shortcut: &str) {
                     message: format!(
                         "Could not register {shortcut}. Choose another shortcut in Settings. ({error})"
                     ),
-                    shortcut: Some(shortcut.to_string()),
+                    shortcut: None,
                 },
             );
         }

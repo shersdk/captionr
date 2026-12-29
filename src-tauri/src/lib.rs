@@ -1,5 +1,6 @@
 mod commands;
 mod controller;
+mod desktop;
 mod hotkey;
 mod overlay;
 mod state;
@@ -134,6 +135,13 @@ pub fn run() {
             }
             tray::create(&handle)?;
 
+            if wayland {
+                if let Err(error) =
+                    desktop::ensure_portal_desktop_entry(&handle.config().identifier)
+                {
+                    log::warn!("portal desktop entry unavailable: {error}");
+                }
+            }
             if config.onboarding_complete {
                 hotkey::register(&handle, &shared, &config.general.toggle_shortcut);
             }
@@ -231,6 +239,9 @@ pub fn run() {
             commands::get_app_info,
             commands::copy_text,
             commands::open_url,
+            commands::check_for_updates,
+            commands::register_hotkey,
+            commands::open_hotkey_settings,
             commands::open_path,
         ])
         .run(tauri::generate_context!())
