@@ -105,14 +105,13 @@ pub enum CaptureEvent {
     Error(String),
 }
 
-/// A running capture. Dropping it stops the worker threads.
-pub struct Capture {
-    pub events: Receiver<CaptureEvent>,
+/// Controls a running capture. Dropping it stops the worker threads.
+pub struct CaptureHandle {
     stop: Arc<AtomicBool>,
     threads: Vec<JoinHandle<()>>,
 }
 
-impl Capture {
+impl CaptureHandle {
     pub fn stop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
         for thread in self.threads.drain(..) {
@@ -121,9 +120,22 @@ impl Capture {
     }
 }
 
-impl Drop for Capture {
+impl Drop for CaptureHandle {
     fn drop(&mut self) {
         self.stop();
+    }
+}
+
+/// A running capture and its event receiver. The receiver can be moved to a
+/// consumer thread independently of the handle.
+pub struct Capture {
+    pub handle: CaptureHandle,
+    pub events: Receiver<CaptureEvent>,
+}
+
+impl Capture {
+    pub fn stop(&mut self) {
+        self.handle.stop();
     }
 }
 
@@ -157,9 +169,8 @@ pub fn start(config: &CaptureConfig) -> Result<Capture, AudioError> {
     threads.push(mixer);
 
     Ok(Capture {
+        handle: CaptureHandle { stop, threads },
         events: event_rx,
-        stop,
-        threads,
     })
 }
 

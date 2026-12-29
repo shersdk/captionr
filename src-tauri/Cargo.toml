@@ -18,10 +18,21 @@ tauri-build = { version = "2", features = [] }
 caption-audio = { path = "../crates/caption-audio" }
 caption-core = { path = "../crates/caption-core" }
 caption-platform = { path = "../crates/caption-platform" }
+arboard = "3"
+crossbeam-channel = "0.5"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 log.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tauri = { version = "2.13.1", features = ["tray-icon", "image-png", "linux-ksni"] }
+tauri-plugin-autostart = "2.7.0"
+tauri-plugin-dialog = "2.9.0"
+tauri-plugin-global-shortcut = "2.4.1"
+tauri-plugin-log = "2.10.2"
+tauri-plugin-notification = "2.8.1"
+tauri-plugin-opener = "2.7.3"
+tauri-plugin-single-instance = "2.5.5"
+tauri-plugin-window-state = "2.5.1"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = { version = "0.19", features = ["v3_24"] }

@@ -2,14 +2,15 @@
 
 use std::ffi::c_void;
 
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use caption_core::settings::OverlaySettings;
+use tauri::{AppHandle, LogicalPosition, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 pub const LABEL: &str = "overlay";
 
-pub fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
+pub fn create(app: &AppHandle, settings: &OverlaySettings) -> tauri::Result<WebviewWindow> {
     let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("overlay.html".into()))
         .title("Captionr captions")
-        .inner_size(920.0, 210.0)
+        .inner_size(1180.0, 400.0)
         .transparent(true)
         .decorations(false)
         .resizable(false)
@@ -20,7 +21,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .visible(false)
         .build()?;
 
-    configure_linux_overlay(&window)?;
+    configure_linux_overlay(&window, settings, true)?;
     Ok(window)
 }
 
@@ -39,37 +40,106 @@ pub fn hide(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Apply layout-related settings from any thread by dispatching to the GTK
+/// main thread.
+pub fn apply_layout(app: &AppHandle, settings: &OverlaySettings) {
+    let app = app.clone();
+    let settings = settings.clone();
+    let _ = app.clone().run_on_main_thread(move || {
+        if let Some(window) = app.get_webview_window(LABEL) {
+            if let Err(error) = configure_linux_overlay(&window, &settings, false) {
+                log::warn!("could not apply overlay layout: {error}");
+            }
+            let _ = window.set_ignore_cursor_events(true);
+        }
+    });
+}
+
 #[cfg(target_os = "linux")]
-fn configure_linux_overlay(window: &WebviewWindow) -> tauri::Result<()> {
+fn configure_linux_overlay(
+    window: &WebviewWindow,
+    settings: &OverlaySettings,
+    initialize: bool,
+) -> tauri::Result<()> {
     use caption_platform::layer_shell;
     use gtk::prelude::*;
 
-    if !layer_shell::is_supported() {
-        eprintln!("captionr: layer-shell is not supported; using a regular overlay window");
+    if layer_shell::is_supported() {
+        let gtk_window = window.gtk_window()?;
+        let raw = gtk_window.as_ptr() as *mut c_void;
+        unsafe {
+            if initialize {
+                layer_shell::init_for_window(raw);
+                layer_shell::set_layer(raw, layer_shell::LAYER_OVERLAY);
+            }
+            layer_shell::set_anchor(raw, layer_shell::EDGE_LEFT, true);
+            layer_shell::set_anchor(raw, layer_shell::EDGE_RIGHT, true);
+            layer_shell::set_anchor(
+                raw,
+                layer_shell::EDGE_TOP,
+                settings.anchor == caption_core::settings::OverlayAnchor::Top,
+            );
+            layer_shell::set_anchor(
+                raw,
+                layer_shell::EDGE_BOTTOM,
+                settings.anchor == caption_core::settings::OverlayAnchor::Bottom,
+            );
+            layer_shell::set_margin(raw, layer_shell::EDGE_LEFT, 0);
+            layer_shell::set_margin(raw, layer_shell::EDGE_RIGHT, 0);
+            layer_shell::set_margin(
+                raw,
+                layer_shell::EDGE_TOP,
+                if settings.anchor == caption_core::settings::OverlayAnchor::Top {
+                    settings.margin
+                } else {
+                    0
+                },
+            );
+            layer_shell::set_margin(
+                raw,
+                layer_shell::EDGE_BOTTOM,
+                if settings.anchor == caption_core::settings::OverlayAnchor::Bottom {
+                    settings.margin
+                } else {
+                    0
+                },
+            );
+            layer_shell::set_exclusive_zone(raw, -1);
+            layer_shell::set_keyboard_mode(raw, layer_shell::KEYBOARD_NONE);
+        }
         return Ok(());
     }
 
-    let gtk_window = window.gtk_window()?;
-    let realized = gtk_window.is_realized();
-    let raw = gtk_window.as_ptr() as *mut c_void;
-    unsafe {
-        layer_shell::init_for_window(raw);
-        layer_shell::set_layer(raw, layer_shell::LAYER_OVERLAY);
-        layer_shell::set_anchor(raw, layer_shell::EDGE_BOTTOM, true);
-        layer_shell::set_anchor(raw, layer_shell::EDGE_LEFT, false);
-        layer_shell::set_anchor(raw, layer_shell::EDGE_RIGHT, false);
-        layer_shell::set_anchor(raw, layer_shell::EDGE_TOP, false);
-        layer_shell::set_margin(raw, layer_shell::EDGE_BOTTOM, 56);
-        layer_shell::set_margin(raw, layer_shell::EDGE_LEFT, 16);
-        layer_shell::set_margin(raw, layer_shell::EDGE_RIGHT, 16);
-        layer_shell::set_exclusive_zone(raw, -1);
-        layer_shell::set_keyboard_mode(raw, layer_shell::KEYBOARD_NONE);
+    // X11 / non-layer-shell fallback: keep the window non-activating and place
+    // it roughly where the configured anchor says. The caption panel itself
+    // still uses CSS to align its visible content.
+    if let Some(monitor) = window.current_monitor()? {
+        let scale = monitor.scale_factor();
+        let position = monitor.position();
+        let size = monitor.size();
+        let width = 1180.0f64;
+        let height = 400.0f64;
+        let monitor_x = position.x as f64 / scale;
+        let monitor_y = position.y as f64 / scale;
+        let monitor_width = size.width as f64 / scale;
+        let monitor_height = size.height as f64 / scale;
+        let x = monitor_x + (monitor_width - width) / 2.0;
+        let y = match settings.anchor {
+            caption_core::settings::OverlayAnchor::Top => monitor_y + settings.margin as f64,
+            caption_core::settings::OverlayAnchor::Bottom => {
+                monitor_y + monitor_height - height - settings.margin as f64
+            }
+        };
+        let _ = window.set_position(LogicalPosition::new(x.max(monitor_x), y.max(monitor_y)));
     }
-    eprintln!("captionr: layer-shell window configured (realized-before-init={realized})");
     Ok(())
 }
 
 #[cfg(not(target_os = "linux"))]
-fn configure_linux_overlay(_window: &WebviewWindow) -> tauri::Result<()> {
+fn configure_linux_overlay(
+    _window: &WebviewWindow,
+    _settings: &OverlaySettings,
+    _initialize: bool,
+) -> tauri::Result<()> {
     Ok(())
 }

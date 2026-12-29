@@ -67,7 +67,19 @@ pub async fn register_toggle<F>(
 where
     F: Fn() + Send + Sync + 'static,
 {
-    let portal = GlobalShortcuts::new()
+    // Portals identify host (non-sandboxed) applications by an explicit
+    // registered app ID. The registration is bound to the D-Bus connection, so
+    // use the same connection for both the registry and the portal interface.
+    let connection = ashpd::zbus::Connection::session()
+        .await
+        .map_err(|error| PortalError::Portal(error.to_string()))?;
+    let app_id: ashpd::AppID = "io.github.shersdk.captionr"
+        .parse()
+        .map_err(|error: ashpd::Error| PortalError::Portal(error.to_string()))?;
+    ashpd::register_host_app_with_connection(connection.clone(), app_id)
+        .await
+        .map_err(|error| PortalError::Portal(error.to_string()))?;
+    let portal = GlobalShortcuts::with_connection(connection)
         .await
         .map_err(|error| PortalError::Portal(error.to_string()))?;
     let session = portal

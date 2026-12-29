@@ -13,8 +13,8 @@ pub fn open(app: &AppHandle) -> tauri::Result<()> {
 
     let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html".into()))
         .title("Captionr")
-        .inner_size(1080.0, 760.0)
-        .min_inner_size(860.0, 620.0)
+        .inner_size(1180.0, 800.0)
+        .min_inner_size(900.0, 660.0)
         .visible(false)
         .build()?;
     window.show()?;

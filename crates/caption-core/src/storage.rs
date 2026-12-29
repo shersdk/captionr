@@ -170,7 +170,8 @@ impl Store {
         )?;
         let segment_text = assemble(words);
         transaction.execute(
-            "UPDATE sessions SET preview = substr(preview || ?1, 1, 240) WHERE id = ?2",
+            "UPDATE sessions SET preview = substr(CASE WHEN preview = '' THEN ?1 ELSE preview || ' ' || ?1 END, 1, 240)
+             WHERE id = ?2",
             params![segment_text, session_id],
         )?;
         transaction.commit()?;
@@ -195,6 +196,34 @@ impl Store {
         if changed == 0 {
             return Err(StoreError::NotFound(session_id.to_string()));
         }
+        Ok(())
+    }
+
+    /// Replace all stored words for a session (used when the recognizer emits
+    /// a final `Replace` event, e.g. paragraph-formatted output).
+    pub fn replace_words(
+        &mut self,
+        session_id: &str,
+        words: &[CaptionWord],
+    ) -> Result<(), StoreError> {
+        let transaction = self.connection.transaction()?;
+        transaction.execute(
+            "DELETE FROM segments WHERE session_id = ?1",
+            params![session_id],
+        )?;
+        let preview = assemble(words);
+        if !words.is_empty() {
+            let json = serde_json::to_string(words)?;
+            transaction.execute(
+                "INSERT INTO segments (session_id, seq, words_json) VALUES (?1, 1, ?2)",
+                params![session_id, json],
+            )?;
+        }
+        transaction.execute(
+            "UPDATE sessions SET preview = substr(?1, 1, 240) WHERE id = ?2",
+            params![preview, session_id],
+        )?;
+        transaction.commit()?;
         Ok(())
     }
 

@@ -32,6 +32,20 @@ pub struct AppPaths {
 
 impl AppPaths {
     pub fn discover() -> Result<Self, ConfigError> {
+        if let Ok(home) = std::env::var("CAPTIONR_HOME") {
+            let base = PathBuf::from(home);
+            let config_dir = base.join("config");
+            let data_dir = base.join("data");
+            let state_dir = base.join("state");
+            return Ok(Self {
+                config_file: config_dir.join("config.json"),
+                database_file: data_dir.join("captionr.sqlite3"),
+                models_dir: data_dir.join("models"),
+                config_dir,
+                data_dir,
+                state_dir,
+            });
+        }
         let project = ProjectDirs::from("io.github", "shersdk", "captionr")
             .ok_or(ConfigError::NoProjectDirs)?;
         let config_dir = project.config_dir().to_path_buf();
