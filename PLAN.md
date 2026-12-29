@@ -389,6 +389,7 @@ Tone: direct, calm, no blame, no exclamation marks.
 - Caption overlay scales to 200% without clipping; minimum contrast ratio 4.5:1 for text; default text is near-white on near-black.
 - No flashing or rapid animation. State changes use short opacity transitions (≈120–180 ms) with reduced-motion bypass.
 - System UI fonts by default; no remote fonts. Use a bundled open font only if it materially improves consistency, with license included.
+- Brand mark: a gradient caption speech bubble on a light rounded tile, paired with the violet UI accent.
 - UI language: English in 1.0. Caption output supports installed TinyASR languages. Do not promise UI localization yet.
 - All features are reachable via tray main window; hotkey is an accelerator, not the only way.
 

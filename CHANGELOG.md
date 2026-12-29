@@ -28,6 +28,8 @@ that stay readable over the desktop without getting in the way.
 - A refreshed minimal interface with a charcoal and violet palette, an icon-rail
   navigation bar, flatter cards, compact page headers, and restyled onboarding,
   sessions, models, settings, About, dialogs, and overlay surfaces.
+- A new gradient caption-bubble logo on a light tile, used in the app icon,
+  sidebar, onboarding header, loading screen, and package artwork.
 - Crash recovery for active sessions; lock-screen pause via a persistent D-Bus
   watcher; graceful SIGINT/SIGTERM shutdown that finalizes the active session.
 - Bundled GPL and third-party license notices, branded icons, Debian package,

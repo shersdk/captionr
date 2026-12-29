@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  Captions,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -26,6 +25,7 @@ import type {
   Notify,
   OverlayAnchor,
 } from "../types";
+import logoUrl from "../assets/captionr-logo.svg";
 import { OverlayPreview } from "./OverlayPreview";
 import {
   Button,
@@ -244,9 +244,9 @@ export function Onboarding({
   return (
     <div className="onboarding-shell">
       <header className="onboarding-topbar">
-        <div className="onboarding-brand" title="Captionr" aria-label="Captionr">
+        <div className="onboarding-brand" title="Captionr">
           <span className="brand-icon">
-            <Captions size={18} />
+            <img src={logoUrl} alt="" />
           </span>
           <span className="brand-name">Captionr</span>
         </div>

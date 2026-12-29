@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "./api";
+import logoUrl from "./assets/captionr-logo.svg";
 import { AboutPage } from "./components/AboutPage";
 import { LivePage } from "./components/LivePage";
 import { ModelsPage } from "./components/ModelsPage";
@@ -276,7 +277,7 @@ function App() {
     return (
       <div className="app-loading">
         <span className="brand-icon brand-icon-large">
-          <Captions size={26} />
+          <img src={logoUrl} alt="" />
         </span>
         <h1>Captionr</h1>
         <Spinner label="Opening your captions…" />
@@ -288,7 +289,7 @@ function App() {
     return (
       <div className="app-loading">
         <span className="brand-icon brand-icon-large">
-          <Captions size={26} />
+          <img src={logoUrl} alt="" />
         </span>
         <h1>Captionr</h1>
         <div className="callout callout-error">
@@ -331,9 +332,9 @@ function App() {
   return (
     <div className="app-layout">
       <aside className="sidebar">
-        <div className="brand" title="Captionr" aria-label="Captionr">
+        <div className="brand" title="Captionr">
           <span className="brand-icon">
-            <Captions size={19} />
+            <img src={logoUrl} alt="Captionr" />
           </span>
         </div>
 
