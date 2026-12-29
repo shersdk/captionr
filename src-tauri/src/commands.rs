@@ -435,10 +435,10 @@ pub async fn export_session(
         .file()
         .add_filter(label, &[extension])
         .set_file_name(&file_name);
-    if let Ok(directory) = app.path().download_dir() {
-        if directory.is_dir() {
-            dialog = dialog.set_directory(directory);
-        }
+    if let Ok(directory) = app.path().download_dir()
+        && directory.is_dir()
+    {
+        dialog = dialog.set_directory(directory);
     }
     let Some(path) = dialog.blocking_save_file() else {
         return Ok(None);

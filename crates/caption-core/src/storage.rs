@@ -99,6 +99,7 @@ impl Store {
         connection.execute_batch(SCHEMA)?;
         let store = Self { connection };
         store.recover_interrupted()?;
+        store.prune_empty_sessions()?;
         Ok(store)
     }
 
@@ -109,6 +110,20 @@ impl Store {
             "UPDATE sessions SET status = 'interrupted', ended_at = COALESCE(ended_at, ?1)
              WHERE status = 'active'",
             params![now_rfc3339()],
+        )?;
+        Ok(())
+    }
+
+    /// Empty sessions are never useful, including ones that were interrupted
+    /// before any speech was committed. Remove them during startup recovery so
+    /// history stays focused on real captions.
+    fn prune_empty_sessions(&self) -> Result<(), StoreError> {
+        self.connection.execute(
+            "DELETE FROM sessions
+             WHERE NOT EXISTS (
+                 SELECT 1 FROM segments WHERE segments.session_id = sessions.id
+             )",
+            [],
         )?;
         Ok(())
     }
@@ -430,6 +445,25 @@ mod tests {
         let detail = reopened.get_session(&session.id).unwrap();
         assert_eq!(detail.session.status, "interrupted");
         assert_eq!(detail.words, words());
+    }
+
+    #[test]
+    fn drops_empty_sessions_on_startup() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("captionr.sqlite3");
+        let mut store = Store::open(&path).unwrap();
+        store
+            .start_session(&NewSession {
+                title: "No speech".into(),
+                source: "system".into(),
+                language: "en".into(),
+                model_pack: "en-es-it-pt".into(),
+            })
+            .unwrap();
+        drop(store);
+
+        let reopened = Store::open(&path).unwrap();
+        assert_eq!(reopened.session_count().unwrap(), 0);
     }
 
     #[test]

@@ -31,10 +31,10 @@ fn entry_contents(path: &Path) -> String {
 }
 
 fn user_data_home() -> Option<PathBuf> {
-    if let Some(value) = std::env::var_os("XDG_DATA_HOME") {
-        if !value.is_empty() {
-            return Some(PathBuf::from(value));
-        }
+    if let Some(value) = std::env::var_os("XDG_DATA_HOME")
+        && !value.is_empty()
+    {
+        return Some(PathBuf::from(value));
     }
     std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share"))
 }
@@ -135,7 +135,11 @@ mod tests {
         let file_name = format!("{identifier}.desktop");
         let launcher = Path::new("/opt/Test App/captionr");
 
-        assert!(!entry_exists(&data_home, &[system.clone()], &file_name));
+        assert!(!entry_exists(
+            &data_home,
+            std::slice::from_ref(&system),
+            &file_name
+        ));
         let path = write_entry(&data_home, &file_name, launcher).unwrap();
         assert_eq!(path, data_home.join("applications").join(&file_name));
         let contents = std::fs::read_to_string(&path).unwrap();

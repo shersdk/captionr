@@ -1,7 +1,9 @@
 # Captionr — real-time caption creator
 
-**Status:** Proposed (awaiting approval) · **Date:** 2026-12-29 · **App ID:** `io.github.shersdk.captionr` · **Repo:** [shersdk/captionr](https://github.com/shersdk/captionr) (private during development)
+**Status:** Implemented for Linux (v1.0.0) · **Date:** 2026-12-29 · **App ID:** `io.github.shersdk.captionr` · **Repo:** [shersdk/captionr](https://github.com/shersdk/captionr) (private during development)
 **Supersedes:** the earlier hotkey-dictation/clipboard-paste plan. Captionr is now a continuous, local captioning app: no text injection and no clipboard manipulation.
+
+> **Implementation note (v1.0.0):** The Linux product described below is implemented in this repository. Release packages bundle the default model + Silero VAD, the portal shortcut is integrated with recovery controls, and update checks link to GitHub Releases. Automatic in-app update installation/signing is deliberately deferred; it is not part of 1.0. The remaining release QA items are long-duration (multi-hour) soak testing and acceptance of the desktop's GlobalShortcuts confirmation dialog on physical hardware. See [README.md](README.md) and [CHANGELOG.md](CHANGELOG.md) for the shipped surface and known limitations.
 
 ---
 
@@ -20,7 +22,7 @@ The target workflow is one action: press the captions hotkey, captions appear ov
 - **Sessions:** every non-empty caption session is saved locally with start/end time, source, language, and caption cues. Searchable history, open, rename, delete, copy, export.
 - **Exports:** SRT, WebVTT, and TXT. A session can be exported while it is still running; the export contains the finalized words so far.
 - **Model manager:** English is ready out of the box. Other language packs download in-app with checksum verification, resume support, and clear progress.
-- **Onboarding, settings, diagnostics, updates:** first-run setup, persistent settings, logs without caption text, and signed updates.
+- **Onboarding, settings, diagnostics, updates:** first-run setup, persistent settings, logs without caption text, and GitHub release checks that link to release notes. Automatic in-app update installation is deferred.
 - **Linux first:** KDE Plasma Wayland (primary), Linux X11, and other layer-shell-capable Wayland compositors. Windows and macOS are follow-up platform adapters, not part of the 1.0 release claim.
 
 ### 1.2 Not in 1.0
@@ -41,7 +43,7 @@ The target workflow is one action: press the captions hotkey, captions appear ov
 2. First caption text appears within the latency budget below on the reference machine; a 2-hour session and an 8-hour soak run do not leak memory, lose the audio queue, or corrupt the session record.
 3. No focus theft: the overlay and tray actions never take keyboard focus from the active application.
 4. A crash or audio-device failure never silently loses already-committed captions; recovery is offered on next start.
-5. Packages are signed, updates are verifiable, and no data leaves the machine except explicit model downloads and update checks.
+5. Packages and models are checksum-verifiable, update checks are transparent, and no data leaves the machine except explicit model downloads and update checks.
 6. Unit, integration, frontend, packaging, and manual accessibility tests are green and documented.
 
 ---
@@ -266,7 +268,7 @@ The overlay is the defining feature and the highest platform risk.
 - Do not persist audio. Caption text is stored locally only when sessions are saved; make deletion obvious. Do not log caption text, window titles, or audio by default.
 - Hide the overlay on screen lock and pause capture while locked by default.
 - Tauri configuration: strict CSP, no remote assets, minimal capabilities/ACL, no shell plugin unless required, validate IPC payloads. Use `#![forbid(unsafe_code)]` in portable crates; confine `unsafe` to small platform FFI modules with safety comments.
-- Verify model downloads by hash and size. Updates use Tauri’s signed updater artifacts; fail closed on signature failure.
+- Verify model downloads by hash and size. Update checks read GitHub Releases metadata and fail closed when verifiable release information is unavailable. 1.0 does not download or install updates automatically.
 - Network: only user-initiated model downloads and update checks. Document exactly what is contacted. No caption data is ever part of a network request.
 - Dependency hygiene: `cargo deny`, `cargo audit`, lockfile, pin TinyASR and platform crates. Review third-party licenses.
 - Code signing: sign release installers/AppImages; publish hashes. Model pack attribution and GPL obligations are included in the app and repository.
@@ -401,7 +403,7 @@ Reference environment detected: Ubuntu 26.04, KDE Plasma 6.6.7 / KWin, Wayland, 
 - **Wayland overlay:** layer-shell via `gtk-layer-shell`; KDE/KWin, Sway, Hyprland. GNOME Wayland does not implement layer-shell; it is not a tier-1 overlay target. On GNOME, users can run an X11 session or accept a fallback window; document it honestly.
 - **Hotkeys:** portal `GlobalShortcuts` on Wayland; X11 fallback via a global shortcut provider. If portal registration is impossible, tray + `captionr --toggle` remain.
 - **Audio:** PulseAudio protocol via PipeWire (and PulseAudio). Microphone, system monitor, both.
-- **Packaging:** `.deb` for Ubuntu/Debian and an AppImage for other distributions. AppImage is the auto-update path; `.deb` updates via package replacement. Provide one-click install/update instructions and checksums. Tauri resources include the English pack + VAD. Flatpak is a later consideration.
+- **Packaging:** `.deb` for Ubuntu/Debian and an AppImage for other distributions. AppImage is the portable path; `.deb` updates via package replacement. Update checks link to release notes. Tauri resources include the English pack + VAD. Flatpak is a later consideration.
 - **Dependencies at runtime:** WebKitGTK 4.1, GTK 3, `libgtk-layer-shell`, `libpulse`, AppIndicator. The `.deb` declares them; AppImage users may need their distro packages. Document.
 - **X11:** verify overlay, click-through, always-on-top, and global hotkey on an X11 session or Xvfb-based smoke tests. Do not make X11 the only supported path.
 
@@ -428,7 +430,7 @@ Estimates are for one engineer including tests and docs; they are intentionally 
 | **M2 — Core engine** | `caption-core`, `caption-audio`, ASR worker, caption projection, cue builder, SQLite store, CLI harness, fixtures | Unit/integration tests pass; CLI produces live caption events and SRT/VTT from PCM; latency measured | 3–5 days |
 | **M3 — Desktop shell** | Tauri app: overlay, tray, global hotkey, service IPC, main Live page, onboarding skeleton | Start/stop via hotkey/tray; overlay over full-screen; no focus theft; 30-minute run stable | 5–7 days |
 | **M4 — Product UX** | Sessions history, export UI, models downloader, settings, onboarding, autostart, diagnostics, update flow | A new user can install and caption a meeting without docs; all P0 flows usable with keyboard/mouse | 4–6 days |
-| **M5 — Hardening** | Crash recovery, audio device-change handling, lock-screen pause, 8h soak, security/licensing review, docs, CI, packaged .deb/AppImage, signed updater | Tests/CI green; clean install/uninstall on reference; 2h automated and 8h manual soak; no data loss | 4–6 days |
+| **M5 — Hardening** | Crash recovery, audio device-change handling, lock-screen pause, 8h soak, security/licensing review, docs, CI, packaged .deb/AppImage, update checks | Tests/CI green; clean install/uninstall on reference; 2h automated and 8h manual soak; no data loss | 4–6 days |
 | **M6 — 1.0** | Release candidate, changelog, release notes, public source at release, tag, artifacts | Definition of done met; known limitations documented | 1–2 days |
 
 **Total:** roughly **3–5 weeks** of focused engineering plus QA. A functional daily-driver build should exist after M3; do not call it production ready until M5.
@@ -449,7 +451,7 @@ Estimates are for one engineer including tests and docs; they are intentionally 
 - **UI:** frontend component tests with mocked IPC; Playwright/browser tests for onboarding/settings/history; Tauri-level smoke tests where feasible. Screenshot snapshots for the main states.
 - **Manual platform matrix (KDE Wayland):** overlay above full-screen browser video and a media player; click-through (click a control underneath); focus stays in the target app; hotkey portal prompt and toggle; system audio monitor from a known 48 kHz sine/speech source; mic; both; multi-monitor; font size/opacity/position; idle collapse; screen lock; device unplug; suspend/resume; autostart; update; uninstall.
 - **Soak/performance:** 2h automated PCM replay through the full service (no audio device) and 8h manual real-session run; memory/RSS sampling; CPU; queue-depth alarms; no leaked sessions or WebView memory growth.
-- **Security/privacy:** verify no network traffic during captioning; model hash failure; updater signature failure; malformed DB; malformed model files; logs do not contain caption text.
+- **Security/privacy:** verify no network traffic during captioning; model hash failure; malformed update metadata; malformed DB; malformed model files; logs do not contain caption text.
 - **Accessibility:** keyboard-only onboarding/settings/session export; high-contrast and large-font presets; reduced-motion; contrast checks; screen-reader sanity check of main window.
 
 ### 6.3 Definition of done
@@ -458,7 +460,7 @@ Estimates are for one engineer including tests and docs; they are intentionally 
 - All P0 features are implemented; all P1/2 items are documented as later.
 - Performance budgets are measured and recorded on the reference machine.
 - No unresolved P0/P1 defects; no known data-loss path for committed captions.
-- Signed installer, checksum, update artifact, reproducible build instructions, GPL notices, source link.
+- Checksummed installers, update checks, reproducible build instructions, GPL notices, source link.
 - README, privacy page, troubleshooting, supported-platform matrix, and changelog are accurate.
 - CI is green on the release commit; the release is tagged and pushed.
 

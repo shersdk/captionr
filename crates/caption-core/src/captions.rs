@@ -133,7 +133,7 @@ fn ends_sentence(text: &str) -> bool {
 fn is_clause_boundary(text: &str) -> bool {
     let trimmed = text
         .trim_end()
-        .trim_end_matches(|c: char| matches!(c, '"' | '\'' | '”' | '’' | '»' | ')' | ']'));
+        .trim_end_matches(['"', '\'', '”', '’', '»', ')', ']']);
     matches!(
         trimmed.chars().last(),
         Some(',' | ';' | ':' | '，' | '；' | '：' | '،' | '؛' | '—' | '–' | '-' | '、')

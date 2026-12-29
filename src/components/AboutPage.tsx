@@ -115,6 +115,22 @@ export function AboutPage({
             >
               TinyASR
             </Button>
+            <Button
+              variant="ghost"
+              icon={<FileText size={15} />}
+              disabled={opening}
+              onClick={() => void open("https://github.com/shersdk/captionr/blob/main/LICENSE")}
+            >
+              License
+            </Button>
+            <Button
+              variant="ghost"
+              icon={<FileText size={15} />}
+              disabled={opening}
+              onClick={() => void open("https://github.com/shersdk/captionr/blob/main/THIRD_PARTY_NOTICES.md")}
+            >
+              Third-party notices
+            </Button>
           </div>
         </section>
 

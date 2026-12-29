@@ -163,11 +163,7 @@ fn ensure_model(
 
 fn worker(commands: Receiver<EngineCommand>, events: Sender<EngineEvent>) {
     let mut current: Option<LoadedModel> = None;
-    loop {
-        let command = match commands.recv() {
-            Ok(command) => command,
-            Err(_) => break,
-        };
+    while let Ok(command) = commands.recv() {
         match command {
             EngineCommand::WarmModel {
                 pack_id,

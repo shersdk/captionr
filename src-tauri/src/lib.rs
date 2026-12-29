@@ -135,20 +135,19 @@ pub fn run() {
             }
             tray::create(&handle)?;
 
-            if wayland {
-                if let Err(error) =
+            if wayland
+                && let Err(error) =
                     desktop::ensure_portal_desktop_entry(&handle.config().identifier)
-                {
-                    log::warn!("portal desktop entry unavailable: {error}");
-                }
+            {
+                log::warn!("portal desktop entry unavailable: {error}");
             }
             if config.onboarding_complete {
                 hotkey::register(&handle, &shared, &config.general.toggle_shortcut);
             }
-            if config.general.autostart {
-                if let Err(error) = app.autolaunch().enable() {
-                    log::warn!("could not ensure autostart: {error}");
-                }
+            if config.general.autostart
+                && let Err(error) = app.autolaunch().enable()
+            {
+                log::warn!("could not ensure autostart: {error}");
             }
 
             let pack_id = config.model_pack.clone();
@@ -193,9 +192,7 @@ pub fn run() {
                     })?;
             }
 
-            let should_open_main = if launched_with_toggle {
-                !config.onboarding_complete || !model_installed
-            } else if from_autostart {
+            let should_open_main = if launched_with_toggle || from_autostart {
                 !config.onboarding_complete || !model_installed
             } else {
                 true
@@ -209,11 +206,11 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            if window.label() == window::LABEL {
-                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                    api.prevent_close();
-                    let _ = window.hide();
-                }
+            if window.label() == window::LABEL
+                && let tauri::WindowEvent::CloseRequested { api, .. } = event
+            {
+                api.prevent_close();
+                let _ = window.hide();
             }
         })
         .invoke_handler(tauri::generate_handler![

@@ -227,7 +227,9 @@ fn capture_source(index: usize, source: &str, stop: Arc<AtomicBool>, tx: Sender<
             return;
         }
         let samples: Vec<f32> = bytes
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|chunk| f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]))
             .collect();
         let rms = rms(&samples);
@@ -378,23 +380,23 @@ pub fn inventory() -> Result<AudioInventory, AudioError> {
     let sources = Arc::new(Mutex::new(Vec::<SourceSnapshot>::new()));
     let sources_callback = Arc::clone(&sources);
     let operation = introspector.get_source_info_list(move |result| {
-        if let ListResult::Item(info) = result {
-            if let Some(name) = info.name.as_ref().map(|name| name.to_string()) {
-                sources_callback.lock().unwrap().push(SourceSnapshot {
-                    name,
-                    description: info
-                        .description
-                        .as_ref()
-                        .map(|description| description.to_string())
-                        .unwrap_or_default(),
-                    monitor_of_sink: info
-                        .monitor_of_sink_name
-                        .as_ref()
-                        .map(|name| name.to_string()),
-                    sample_rate: info.sample_spec.rate,
-                    channels: info.sample_spec.channels,
-                });
-            }
+        if let ListResult::Item(info) = result
+            && let Some(name) = info.name.as_ref().map(|name| name.to_string())
+        {
+            sources_callback.lock().unwrap().push(SourceSnapshot {
+                name,
+                description: info
+                    .description
+                    .as_ref()
+                    .map(|description| description.to_string())
+                    .unwrap_or_default(),
+                monitor_of_sink: info
+                    .monitor_of_sink_name
+                    .as_ref()
+                    .map(|name| name.to_string()),
+                sample_rate: info.sample_spec.rate,
+                channels: info.sample_spec.channels,
+            });
         }
     });
     pump_operation(&mut mainloop, &operation)?;
@@ -403,21 +405,21 @@ pub fn inventory() -> Result<AudioInventory, AudioError> {
     let sinks = Arc::new(Mutex::new(Vec::<SinkSnapshot>::new()));
     let sinks_callback = Arc::clone(&sinks);
     let operation = introspector.get_sink_info_list(move |result| {
-        if let ListResult::Item(info) = result {
-            if let Some(name) = info.name.as_ref().map(|name| name.to_string()) {
-                sinks_callback.lock().unwrap().push(SinkSnapshot {
-                    name,
-                    description: info
-                        .description
-                        .as_ref()
-                        .map(|description| description.to_string())
-                        .unwrap_or_default(),
-                    monitor_source: info
-                        .monitor_source_name
-                        .as_ref()
-                        .map(|name| name.to_string()),
-                });
-            }
+        if let ListResult::Item(info) = result
+            && let Some(name) = info.name.as_ref().map(|name| name.to_string())
+        {
+            sinks_callback.lock().unwrap().push(SinkSnapshot {
+                name,
+                description: info
+                    .description
+                    .as_ref()
+                    .map(|description| description.to_string())
+                    .unwrap_or_default(),
+                monitor_source: info
+                    .monitor_source_name
+                    .as_ref()
+                    .map(|name| name.to_string()),
+            });
         }
     });
     pump_operation(&mut mainloop, &operation)?;

@@ -236,18 +236,6 @@ where
     })
 }
 
-#[cfg(test)]
-mod tests {
-    use super::xdg_trigger;
-
-    #[test]
-    fn converts_accelerators() {
-        assert_eq!(xdg_trigger("Ctrl+Alt+C"), "<Ctrl><Alt>c");
-        assert_eq!(xdg_trigger("Super+Shift+Space"), "<Super><Shift>space");
-        assert_eq!(xdg_trigger("Ctrl++"), "<Ctrl>plus");
-    }
-}
-
 /// Ask the desktop's shortcut settings UI to configure Captionr's shortcut.
 ///
 /// The portal opens the desktop's own configuration surface; the user remains
@@ -273,4 +261,16 @@ pub async fn configure_shortcuts() -> Result<(), PortalError> {
         .configure_shortcuts(&session, None, Default::default())
         .await
         .map_err(|error| PortalError::Portal(error.to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::xdg_trigger;
+
+    #[test]
+    fn converts_accelerators() {
+        assert_eq!(xdg_trigger("Ctrl+Alt+C"), "<Ctrl><Alt>c");
+        assert_eq!(xdg_trigger("Super+Shift+Space"), "<Super><Shift>space");
+        assert_eq!(xdg_trigger("Ctrl++"), "<Ctrl>plus");
+    }
 }

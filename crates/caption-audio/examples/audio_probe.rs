@@ -62,7 +62,7 @@ fn main() {
                 for sample in samples {
                     file.write_all(&sample.to_le_bytes()).unwrap();
                 }
-                if chunks % 25 == 0 {
+                if chunks.is_multiple_of(25) {
                     println!("{:.2}s rms={:.4}", started.elapsed().as_secs_f32(), rms);
                 }
             }

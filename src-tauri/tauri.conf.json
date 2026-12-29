@@ -35,14 +35,26 @@
     ],
     "resources": {
       "../models/en-es-it-pt.tzf.gz": "models/en-es-it-pt.tzf.gz",
-      "../models/silero_vad.onnx.gz": "models/silero_vad.onnx.gz"
+      "../models/silero_vad.onnx.gz": "models/silero_vad.onnx.gz",
+      "../LICENSE": "licenses/LICENSE",
+      "../LICENSE-EXCEPTION.md": "licenses/LICENSE-EXCEPTION.md",
+      "../THIRD_PARTY_NOTICES.md": "licenses/THIRD_PARTY_NOTICES.md"
     },
     "linux": {
       "deb": {
         "files": {
-          "/usr/share/applications/io.github.shersdk.captionr.desktop": "packaging/io.github.shersdk.captionr.desktop"
+          "/usr/share/applications/io.github.shersdk.captionr.desktop": "packaging/io.github.shersdk.captionr.desktop",
+          "/usr/share/doc/captionr/copyright": "packaging/copyright",
+          "/usr/share/doc/captionr/LICENSE": "../LICENSE",
+          "/usr/share/doc/captionr/LICENSE-EXCEPTION.md": "../LICENSE-EXCEPTION.md",
+          "/usr/share/doc/captionr/THIRD_PARTY_NOTICES.md": "../THIRD_PARTY_NOTICES.md"
         }
       }
-    }
+    },
+    "publisher": "Sher",
+    "homepage": "https://github.com/shersdk/captionr",
+    "copyright": "Copyright (c) 2026 Sher and contributors",
+    "license": "GPL-3.0-or-later",
+    "licenseFile": "../LICENSE"
   }
 }

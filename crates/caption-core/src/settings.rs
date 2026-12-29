@@ -291,9 +291,14 @@ mod tests {
     fn round_trips_config() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("config.json");
-        let mut config = AppConfig::default();
-        config.language = "fr".into();
-        config.overlay.font_size = 500;
+        let config = AppConfig {
+            language: "fr".into(),
+            overlay: OverlaySettings {
+                font_size: 500,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
         config.save(&path).unwrap();
         let loaded = AppConfig::load(&path).unwrap();
         assert_eq!(loaded.language, "fr");
@@ -311,8 +316,10 @@ mod tests {
     fn rejects_newer_config_versions() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("config.json");
-        let mut config = AppConfig::default();
-        config.version = CONFIG_VERSION + 1;
+        let config = AppConfig {
+            version: CONFIG_VERSION + 1,
+            ..Default::default()
+        };
         let json = serde_json::to_string(&config).unwrap();
         std::fs::write(&path, json).unwrap();
         assert!(matches!(

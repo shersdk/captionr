@@ -1,0 +1,45 @@
+# Changelog
+
+## 1.0.0 — 2026-12-29
+
+The first Linux release of Captionr. It is focused on one job: live captions
+that stay readable over the desktop without getting in the way.
+
+### Added
+
+- Live overlay with layered click-through surface, configurable font size,
+  width, opacity, line count, bottom/top anchoring, margins, metadata, quiet
+  collapse, high contrast, and reduced motion.
+- Microphone, system-audio, and combined capture through PulseAudio (including
+  PipeWire's PulseAudio compatibility).
+- TinyASR speech engine worker with 38 language packs across 75 languages and
+  scripts. The English/Spanish/Italian/Portuguese pack and Silero VAD are
+  bundled in release packages; other packs download in-app with resume,
+  progress, and SHA-256 verification.
+- Global toggle shortcut via the XDG GlobalShortcuts portal on Wayland and a
+  native grab on X11, with recovery controls in Settings when the desktop
+  leaves the shortcut unassigned.
+- Tray controls for starting/stopping captions, opening the app, hiding the
+  overlay, and quitting.
+- Local SQLite session history with search, rename, delete, copy, and SRT,
+  WebVTT, and TXT export. Empty sessions are automatically discarded.
+- First-run onboarding, model manager, audio-device picker, settings with
+  automatic saving, and About/diagnostics page.
+- Crash recovery for active sessions; lock-screen pause via a persistent D-Bus
+  watcher.
+- Bundled GPL and third-party license notices, branded icons, Debian package,
+  and AppImage packaging configuration.
+- Strict Content Security Policy, restricted opener commands, and isolated
+  `CAPTIONR_HOME` support for tests.
+- GitHub Actions CI for frontend checks, workspace tests, and clippy.
+
+### Notes
+
+- Update checks read the GitHub Releases API and link to release notes. They do
+  not silently download or install an update.
+- The repository must be public for public release artifacts, release notes,
+  and in-app update checks to be reachable. Captionr is GPL-3.0-or-later and any
+  binary distribution must be accompanied by its corresponding source.
+- The speech model is single-stream and recognizes one language per session.
+  Speaker diarization, translation, audio recording, and dictation into other
+  apps are not included.
