@@ -1,0 +1,14 @@
+[package]
+name = "caption-platform"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+log.workspace = true
+thiserror.workspace = true
+ashpd = { version = "0.14.3", default-features = false, features = ["tokio", "global_shortcuts"] }
+futures-util = "0.3"
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }

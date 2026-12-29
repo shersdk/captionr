@@ -1,0 +1,27 @@
+[package]
+name = "captionr"
+version.workspace = true
+description = "Real-time, on-device captions for the Linux desktop"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lib]
+name = "captionr_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+caption-audio = { path = "../crates/caption-audio" }
+caption-core = { path = "../crates/caption-core" }
+caption-platform = { path = "../crates/caption-platform" }
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "2.13.1", features = ["tray-icon", "image-png", "linux-ksni"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = { version = "0.19", features = ["v3_24"] }
