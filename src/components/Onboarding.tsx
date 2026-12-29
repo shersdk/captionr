@@ -25,7 +25,7 @@ import type {
   Notify,
   OverlayAnchor,
 } from "../types";
-import logoUrl from "../assets/captionr-logo.svg";
+import logoUrl from "../../branding/vector-c/captionr-mark.svg";
 import { OverlayPreview } from "./OverlayPreview";
 import {
   Button,

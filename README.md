@@ -149,7 +149,7 @@ Windows and macOS are follow-up adapters. They are not part of this release.
 - Linux build and runtime libraries:
   `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `libgtk-layer-shell-dev`,
   `libpulse-dev`, `libayatana-appindicator3-dev`, `libxdo-dev`, `librsvg2-dev`,
-  `patchelf`, and `build-essential`
+  `librsvg2-bin`, `patchelf`, and `build-essential`
 - A PulseAudio or PipeWire-Pulse session for live-caption tests
 - The pinned model assets (fetched by `scripts/fetch_models.sh`) for compiling
   the Tauri crate and building release packages
@@ -172,6 +172,9 @@ bash scripts/fetch_models.sh
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 
+# Regenerate Vector C PNG exports and the app/tray icon set
+bash scripts/export_brand_assets.sh
+
 # Create .deb + AppImage releases (fetches models if missing)
 pnpm tauri build
 ```
@@ -190,7 +193,8 @@ crates/caption-audio/      PulseAudio/PipeWire capture and device inventory
 crates/caption-platform/   layer-shell FFI, KGlobalAccel, GlobalShortcuts portal, screen-lock watcher
 src-tauri/                 Tauri app: controller, commands, tray, overlay, windows, packaging
 src/                       React UI: live, sessions, models, settings, onboarding, overlay
-scripts/                   model fetch/verify and manifest generation
+branding/                  Vector C master mark, variants, exports, and usage notes
+scripts/                   model fetch/verify, brand export, and manifest generation
 ```
 
 ## License

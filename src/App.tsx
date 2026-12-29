@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "./api";
-import logoUrl from "./assets/captionr-logo.svg";
+import logoUrl from "../branding/vector-c/captionr-mark.svg";
 import { AboutPage } from "./components/AboutPage";
 import { LivePage } from "./components/LivePage";
 import { ModelsPage } from "./components/ModelsPage";
