@@ -42,6 +42,9 @@ that stay readable over the desktop without getting in the way.
 
 - Saving overlay-related settings before the caption overlay has been shown no
   longer triggers a background GTK panic.
+- On Wayland, the window's application ID now matches the installed
+  `Captionr.desktop` entry, so KDE taskbars and title bars show the Captionr
+  icon instead of the generic Wayland fallback.
 
 ### Notes
 

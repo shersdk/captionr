@@ -35,6 +35,15 @@ fn bundled_model_dirs(app: &tauri::AppHandle) -> Vec<PathBuf> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    {
+        // GTK derives the Wayland app_id from the program name and the X11
+        // WM_CLASS class from the program class. The bundled desktop entry is
+        // Captionr.desktop (matched case-sensitively by KDE on Wayland), while
+        // its StartupWMClass remains captionr for X11. Keep both IDs aligned.
+        gtk::glib::set_prgname(Some("Captionr"));
+    }
+
     let arguments: Vec<String> = std::env::args().collect();
     let launched_with_toggle = arguments.iter().any(|argument| argument == "--toggle");
     let from_autostart = arguments
@@ -82,6 +91,9 @@ pub fn run() {
 
     builder
         .setup(move |app| {
+            #[cfg(target_os = "linux")]
+            gtk::gdk::set_program_class("captionr");
+
             let handle = app.handle().clone();
             let paths = AppPaths::discover()?;
             paths.ensure_directories()?;
