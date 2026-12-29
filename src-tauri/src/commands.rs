@@ -18,6 +18,39 @@ use crate::hotkey;
 use crate::state::{ControllerCommand, HotkeyStatus, LiveSnapshot, SharedState};
 
 #[derive(Clone, Debug, Serialize)]
+pub struct MonitorInfo {
+    pub index: usize,
+    pub name: String,
+    pub width: u32,
+    pub height: u32,
+    pub is_primary: bool,
+}
+
+#[tauri::command]
+pub fn get_monitors(app: AppHandle) -> Result<Vec<MonitorInfo>, String> {
+    let monitors = app
+        .available_monitors()
+        .map_err(|error| error.to_string())?;
+    let primary = app.primary_monitor().map_err(|error| error.to_string())?;
+    Ok(monitors
+        .iter()
+        .enumerate()
+        .map(|(index, monitor)| MonitorInfo {
+            index,
+            name: monitor
+                .name()
+                .cloned()
+                .unwrap_or_else(|| "Unknown monitor".into()),
+            width: monitor.size().width,
+            height: monitor.size().height,
+            is_primary: primary.as_ref().is_some_and(|primary| {
+                primary.position() == monitor.position() && primary.size() == monitor.size()
+            }),
+        })
+        .collect())
+}
+
+#[derive(Clone, Debug, Serialize)]
 pub struct ModelPackView {
     pub id: String,
     pub languages: Vec<String>,

@@ -120,6 +120,24 @@ pub fn run() {
             let _controller =
                 controller::spawn(handle.clone(), shared.clone(), engine, control_rx)?;
 
+            #[cfg(unix)]
+            {
+                let signal_control = shared.control.clone();
+                let _ = std::thread::Builder::new()
+                    .name("captionr-signals".into())
+                    .spawn(move || {
+                        let Ok(mut signals) = signal_hook::iterator::Signals::new([
+                            signal_hook::consts::SIGINT,
+                            signal_hook::consts::SIGTERM,
+                        ]) else {
+                            return;
+                        };
+                        if signals.forever().next().is_some() {
+                            let _ = signal_control.send(ControllerCommand::Quit);
+                        }
+                    });
+            }
+
             let lock_control = shared.control.clone();
             match caption_platform::screen_lock::spawn_watcher(move |locked| {
                 let _ = lock_control.send(ControllerCommand::Locked(locked));
@@ -239,6 +257,7 @@ pub fn run() {
             commands::check_for_updates,
             commands::register_hotkey,
             commands::open_hotkey_settings,
+            commands::get_monitors,
             commands::open_path,
         ])
         .run(tauri::generate_context!())

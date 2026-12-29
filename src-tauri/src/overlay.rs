@@ -75,10 +75,25 @@ fn configure_linux_overlay(
     if layer_shell::is_supported() {
         let gtk_window = window.gtk_window()?;
         let raw = gtk_window.as_ptr() as *mut c_void;
+        let display = gtk::gdk::Display::default();
+        let monitor = display.as_ref().and_then(|display| {
+            let selected = settings.monitor.as_deref().and_then(|name| {
+                let index = window.available_monitors().ok().and_then(|monitors| {
+                    monitors.iter().position(|monitor| {
+                        monitor.name().map(|value| value.as_str()) == Some(name)
+                    })
+                })?;
+                display.monitor(index as i32)
+            });
+            selected.or_else(|| display.primary_monitor())
+        });
         unsafe {
             if initialize {
                 layer_shell::init_for_window(raw);
                 layer_shell::set_layer(raw, layer_shell::LAYER_OVERLAY);
+            }
+            if let Some(monitor) = monitor {
+                layer_shell::set_monitor(raw, monitor.as_ptr() as *mut c_void);
             }
             layer_shell::set_anchor(raw, layer_shell::EDGE_LEFT, true);
             layer_shell::set_anchor(raw, layer_shell::EDGE_RIGHT, true);
@@ -121,7 +136,18 @@ fn configure_linux_overlay(
     // X11 / non-layer-shell fallback: keep the window non-activating and place
     // it roughly where the configured anchor says. The caption panel itself
     // still uses CSS to align its visible content.
-    if let Some(monitor) = window.current_monitor()? {
+    let selected = settings.monitor.as_deref().and_then(|name| {
+        window.available_monitors().ok().and_then(|monitors| {
+            monitors
+                .into_iter()
+                .find(|monitor| monitor.name().map(|value| value.as_str()) == Some(name))
+        })
+    });
+    let monitor = match selected {
+        Some(monitor) => Some(monitor),
+        None => window.primary_monitor()?.or(window.current_monitor()?),
+    };
+    if let Some(monitor) = monitor {
         let scale = monitor.scale_factor();
         let position = monitor.position();
         let size = monitor.size();

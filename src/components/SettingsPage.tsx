@@ -23,6 +23,7 @@ import type {
   AudioMode,
   HotkeyStatus,
   LiveSnapshot,
+  MonitorInfo,
   Notify,
   OverlaySettings,
   UpdateInfo,
@@ -133,6 +134,7 @@ export function SettingsPage({
   const [saving, setSaving] = useState(false);
   const [refreshingAudio, setRefreshingAudio] = useState(false);
   const [shortcutBusy, setShortcutBusy] = useState(false);
+  const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
   const [clearTarget, setClearTarget] = useState(false);
   const [clearing, setClearing] = useState(false);
   const savedRef = useRef(JSON.stringify(config));
@@ -141,6 +143,19 @@ export function SettingsPage({
 
   const active = live.phase === "starting" || live.phase === "captioning" || live.phase === "stopping";
   const dirty = JSON.stringify(draft) !== savedRef.current;
+
+  useEffect(() => {
+    let cancelled = false;
+    void api
+      .getMonitors()
+      .then((result) => {
+        if (!cancelled) setMonitors(result);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!dirty || saving) return;
@@ -423,6 +438,31 @@ export function SettingsPage({
                     { value: "top", label: "Top" },
                   ]}
                 />
+              </div>
+              <div className="field">
+                <label htmlFor="overlay-monitor">Monitor</label>
+                <div className="select-wrap">
+                  <select
+                    id="overlay-monitor"
+                    value={draft.overlay.monitor ?? ""}
+                    onChange={(event) => updateOverlay({ monitor: event.target.value || null })}
+                  >
+                    <option value="">Primary monitor</option>
+                    {monitors.map((monitor) => (
+                      <option key={monitor.index} value={String(monitor.index)}>
+                        {monitor.name}
+                        {monitor.is_primary ? " (primary)" : ""} · {monitor.width}×{monitor.height}
+                      </option>
+                    ))}
+                    {draft.overlay.monitor &&
+                    !monitors.some(
+                      (monitor) => String(monitor.index) === draft.overlay.monitor,
+                    ) ? (
+                      <option value={draft.overlay.monitor}>{draft.overlay.monitor} (unavailable)</option>
+                    ) : null}
+                  </select>
+                  <ChevronDown size={15} aria-hidden="true" />
+                </div>
               </div>
               <div className="field">
                 <label htmlFor="overlay-margin">Screen margin</label>

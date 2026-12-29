@@ -8,8 +8,8 @@ that stay readable over the desktop without getting in the way.
 ### Added
 
 - Live overlay with layered click-through surface, configurable font size,
-  width, opacity, line count, bottom/top anchoring, margins, metadata, quiet
-  collapse, high contrast, and reduced motion.
+  width, opacity, line count, monitor selection, bottom/top anchoring, margins,
+  metadata, quiet collapse, high contrast, and reduced motion.
 - Microphone, system-audio, and combined capture through PulseAudio (including
   PipeWire's PulseAudio compatibility).
 - TinyASR speech engine worker with 38 language packs across 75 languages and
@@ -26,7 +26,7 @@ that stay readable over the desktop without getting in the way.
 - First-run onboarding, model manager, audio-device picker, settings with
   automatic saving, and About/diagnostics page.
 - Crash recovery for active sessions; lock-screen pause via a persistent D-Bus
-  watcher.
+  watcher; graceful SIGINT/SIGTERM shutdown that finalizes the active session.
 - Bundled GPL and third-party license notices, branded icons, Debian package,
   and AppImage packaging configuration.
 - Strict Content Security Policy, restricted opener commands, and isolated

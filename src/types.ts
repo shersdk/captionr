@@ -175,3 +175,11 @@ export interface UpdateInfo {
   name: string;
   notes: string;
 }
+
+export interface MonitorInfo {
+  index: number;
+  name: string;
+  width: number;
+  height: number;
+  is_primary: boolean;
+}

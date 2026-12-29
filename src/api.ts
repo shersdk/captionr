@@ -7,6 +7,7 @@ import type {
   HotkeyStatus,
   LiveSnapshot,
   ModelsView,
+  MonitorInfo,
   SessionDetail,
   SessionSummary,
   UpdateInfo,
@@ -41,4 +42,5 @@ export const api = {
   checkForUpdates: () => invoke<UpdateInfo>("check_for_updates"),
   registerHotkey: () => invoke<void>("register_hotkey"),
   openHotkeySettings: () => invoke<void>("open_hotkey_settings"),
+  getMonitors: () => invoke<MonitorInfo[]>("get_monitors"),
 };

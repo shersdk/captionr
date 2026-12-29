@@ -17,8 +17,8 @@ are in [CHANGELOG.md](CHANGELOG.md).
 
 - **Live overlay** — the latest 1–3 caption lines float above other windows,
   never take keyboard focus, and pass mouse clicks through. Font size, width,
-  opacity, position, line count, quiet-state collapse, high contrast, and
-  reduced motion are configurable.
+  opacity, position, line count, monitor, quiet-state collapse, high contrast,
+  and reduced motion are configurable.
 - **Audio sources** — microphone, system audio (desktop output, via the
   PulseAudio/PipeWire monitor), or both mixed. Configured devices are remembered.
 - **Languages** — TinyASR packs cover 75 languages/scripts. English, Spanish,
