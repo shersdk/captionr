@@ -201,27 +201,34 @@ where
         .await
         .map_err(|error| error.to_string())?;
 
-    let mut current: Vec<i32> = global
+    let current: Vec<i32> = global
         .call("shortcut", &(action_id.clone(),))
         .await
         .map_err(|error| error.to_string())?;
-    if current.is_empty() {
-        let key = keycode(preferred_trigger)
-            .ok_or_else(|| format!("unsupported shortcut {preferred_trigger}"))?;
-        let set: Vec<i32> = global
-            .call("setShortcut", &(action_id.clone(), vec![key], 2u32))
+    let keys = if current.is_empty() {
+        vec![
+            keycode(preferred_trigger)
+                .ok_or_else(|| format!("unsupported shortcut {preferred_trigger}"))?,
+        ]
+    } else {
+        current
+    };
+    // Re-assert the binding on every start. KGlobalAccel needs SetPresent (2)
+    // for the action to be active for the new client; it also preserves an
+    // existing user-chosen key because we pass that key back in.
+    let set: Vec<i32> = global
+        .call("setShortcut", &(action_id.clone(), keys.clone(), 2u32))
+        .await
+        .map_err(|error| error.to_string())?;
+    let active = if set.is_empty() {
+        global
+            .call("shortcut", &(action_id.clone(),))
             .await
-            .map_err(|error| error.to_string())?;
-        if set.is_empty() {
-            current = global
-                .call("shortcut", &(action_id.clone(),))
-                .await
-                .map_err(|error| error.to_string())?;
-        } else {
-            current = set;
-        }
-    }
-    let first = current
+            .map_err(|error| error.to_string())?
+    } else {
+        set
+    };
+    let first = active
         .first()
         .copied()
         .ok_or_else(|| "KDE did not assign the shortcut".to_string())?;

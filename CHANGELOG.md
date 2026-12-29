@@ -57,6 +57,12 @@ that stay readable over the desktop without getting in the way.
   appear left-aligned.
 - On KDE Wayland, `Ctrl+Alt+C` is registered directly and works without
   accepting a global-shortcuts confirmation dialog.
+- The full-monitor overlay now sets an empty GTK input region rather than
+  relying on a GdkWindow shape that Wayland discards when the surface is
+  recreated. Clicks pass through again after captions start and after layout
+  editing.
+- KDE global shortcut actions are re-asserted as active on every launch, so
+  toggling keeps working after using the layout editor.
 
 ### Notes
 

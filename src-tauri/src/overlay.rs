@@ -44,6 +44,24 @@ pub fn create(app: &AppHandle, settings: &OverlaySettings) -> tauri::Result<Webv
         .build()?;
 
     configure_linux_overlay(&window, settings, true)?;
+
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::prelude::*;
+
+        let gtk_window = window.gtk_window()?;
+        let state = app
+            .try_state::<Arc<SharedState>>()
+            .map(|state| state.inner().clone());
+        gtk_window.connect_map_event(move |gtk_window, _event| {
+            let editing = state
+                .as_ref()
+                .is_some_and(|state| state.overlay_editing.load(Ordering::SeqCst));
+            apply_widget_click_through(gtk_window, !editing);
+            gtk::glib::Propagation::Proceed
+        });
+    }
+
     Ok(window)
 }
 
@@ -64,7 +82,7 @@ pub fn show(app: &AppHandle, settings: &OverlaySettings) {
             if let Err(error) = window.show() {
                 log::warn!("could not show the caption overlay: {error}");
             }
-            let _ = window.set_ignore_cursor_events(true);
+            set_click_through(&window, true);
             let _ = window.set_focusable(false);
             set_keyboard_mode(&window, false);
         }
@@ -86,9 +104,7 @@ pub fn start_edit(app: &AppHandle, settings: &OverlaySettings) {
         if let Err(error) = window.show() {
             log::warn!("could not show the overlay editor: {error}");
         }
-        if let Err(error) = window.set_ignore_cursor_events(false) {
-            log::warn!("could not make the overlay interactive: {error}");
-        }
+        set_click_through(&window, false);
         if let Err(error) = window.set_focusable(true) {
             log::warn!("could not focus the overlay editor: {error}");
         }
@@ -127,9 +143,7 @@ pub fn stop_edit(app: &AppHandle, keep_visible: bool) {
         let Some(window) = app.get_webview_window(LABEL) else {
             return;
         };
-        if let Err(error) = window.set_ignore_cursor_events(true) {
-            log::warn!("could not restore click-through overlay input: {error}");
-        }
+        set_click_through(&window, true);
         let _ = window.set_focusable(false);
         set_keyboard_mode(&window, false);
         let _ = app.emit("overlay-edit-mode", false);
@@ -162,6 +176,35 @@ fn set_keyboard_mode(window: &WebviewWindow, editing: bool) {
 
 #[cfg(not(target_os = "linux"))]
 fn set_keyboard_mode(_window: &WebviewWindow, _editing: bool) {}
+
+fn set_click_through(window: &WebviewWindow, click_through: bool) {
+    #[cfg(target_os = "linux")]
+    {
+        let Ok(gtk_window) = window.gtk_window() else {
+            return;
+        };
+        apply_widget_click_through(&gtk_window, click_through);
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = window.set_ignore_cursor_events(click_through);
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn apply_widget_click_through(window: &gtk::ApplicationWindow, click_through: bool) {
+    use gtk::prelude::*;
+
+    if click_through {
+        // An empty GTK input region is click-through. Setting it on the
+        // widget (rather than only on the GdkWindow) makes GTK re-apply it
+        // when the window is mapped again on Wayland.
+        let region = gtk::cairo::Region::create();
+        window.input_shape_combine_region(Some(&region));
+    } else {
+        window.input_shape_combine_region(None);
+    }
+}
 
 pub fn hide(app: &AppHandle) -> tauri::Result<()> {
     if app
