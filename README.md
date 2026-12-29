@@ -16,10 +16,8 @@ Release notes are in [CHANGELOG.md](CHANGELOG.md).
   above other applications. It never takes keyboard focus, and pointer input
   passes through to the desktop. Font size, width, opacity, position, line
   count, monitor, quiet collapse, high contrast, and reduced motion are
-  configurable. Captions use sentence blocks by default, replacing the whole
-  block when a sentence is finalized. Select Streaming in Settings to update
-  captions as words are recognized. Choose **Move & resize on screen** in
-  Settings to drag the overlay and resize the caption panel directly.
+  configurable. Choose **Move & resize on screen** in Settings to drag the
+  overlay and resize the caption panel directly.
 * **Audio capture.** Captionr accepts a microphone, system audio from the
   desktop output, or a mix of both. Configured devices are remembered.
 * **Languages.** TinyASR language packs cover 75 languages and scripts. The
@@ -92,8 +90,8 @@ The main window contains the following pages:
   the live transcript, and check shortcut status.
 * **Sessions:** Browse local history, search, copy, and export captions.
 * **Models:** Download, remove, and activate language packs.
-* **Settings:** Configure audio devices, caption updates, overlay appearance,
-  shortcuts, history, startup, and updates.
+* **Settings:** Configure audio devices, overlay appearance, shortcuts, history,
+  startup, and updates.
 * **About:** View privacy information, license details, credits, diagnostics, and
   release checks.
 

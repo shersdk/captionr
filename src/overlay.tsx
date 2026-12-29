@@ -14,7 +14,6 @@ const EMPTY_LIVE: LiveSnapshot = {
   language: null,
   model_pack: null,
   display_text: "",
-  overlay_text: "",
   error: null,
   model_ready: false,
   model_languages: [],
@@ -104,10 +103,9 @@ function CaptionOverlay() {
   }, [live.started_at_ms, live.phase]);
 
   useEffect(() => {
-    if (config?.overlay.caption_mode === "sentence_blocks") return;
     const element = scrollRef.current;
     if (element) element.scrollTop = element.scrollHeight;
-  }, [live.display_text, config?.overlay.caption_mode]);
+  }, [live.display_text]);
 
   const collapseAfter = config?.overlay.collapse_after_secs ?? 20;
   useEffect(() => {
@@ -299,13 +297,9 @@ function CaptionOverlay() {
 
   if (!config || !overlay) return null;
 
-  const sentenceBlocks = overlay.caption_mode === "sentence_blocks";
-  const liveText = sentenceBlocks ? live.overlay_text : live.display_text;
-  const showMeta = overlay.show_metadata && !sentenceBlocks;
-
   if (editing) {
     const previewText =
-      liveText.trim() ||
+      live.display_text.trim() ||
       "Captions stay readable over anything you are watching.";
     const panelStyle: React.CSSProperties = editorRect
       ? { left: editorRect.x, top: editorRect.y, width: editorRect.width }
@@ -350,7 +344,7 @@ function CaptionOverlay() {
           onPointerUp={endPointer}
           onPointerCancel={endPointer}
         >
-          {showMeta ? (
+          {overlay.show_metadata ? (
             <div className="caption-meta">
               <span className="live-dot is-live" />
               <span>Captions on</span>
@@ -359,10 +353,7 @@ function CaptionOverlay() {
             </div>
           ) : null}
           <div className="caption-text-scroll">
-            <div
-              className={`caption-text ${sentenceBlocks ? "is-blocks" : ""}`}
-              dir="auto"
-            >
+            <div className="caption-text" dir="auto">
               {previewText}
             </div>
           </div>
@@ -383,7 +374,7 @@ function CaptionOverlay() {
     : "0:00";
   const source = live.source;
   const language = live.language;
-  const hasText = liveText.trim().length > 0;
+  const hasText = live.display_text.trim().length > 0;
   const isActive = live.phase === "starting" || live.phase === "captioning" || live.phase === "stopping";
   const metaText =
     live.phase === "idle"
@@ -394,7 +385,10 @@ function CaptionOverlay() {
           ? "Captions stopped"
           : "Captions on";
 
-  const showCompact = !isActive || collapsed || !hasText;
+  const showCompact =
+    !isActive ||
+    collapsed ||
+    (!hasText && live.phase === "captioning");
   const compactText = (() => {
     if (live.phase === "starting") return "Starting captions…";
     if (live.phase === "stopping") return "Finishing captions…";
@@ -427,7 +421,7 @@ function CaptionOverlay() {
           </div>
         ) : (
           <div className="caption-pill">
-            {showMeta ? (
+            {overlay.show_metadata ? (
               <div className="caption-meta">
                 <span className={`live-dot ${live.phase === "captioning" || live.phase === "starting" ? "is-live" : ""}`} />
                 <span>{metaText}</span>
@@ -438,16 +432,9 @@ function CaptionOverlay() {
                 {isActive ? <span className="caption-timer">{elapsed}</span> : null}
               </div>
             ) : null}
-            <div
-              className={`caption-text-scroll ${sentenceBlocks ? "is-blocks" : ""}`}
-              ref={scrollRef}
-            >
-              <div
-                key={sentenceBlocks ? live.overlay_text : "streaming"}
-                className={`caption-text ${sentenceBlocks ? "is-blocks" : ""}`}
-                dir="auto"
-              >
-                {liveText}
+            <div className="caption-text-scroll" ref={scrollRef}>
+              <div className="caption-text" dir="auto">
+                {live.display_text}
               </div>
             </div>
           </div>

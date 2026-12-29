@@ -120,14 +120,6 @@ pub enum OverlayAnchor {
     Top,
 }
 
-#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum CaptionMode {
-    Streaming,
-    #[default]
-    SentenceBlocks,
-}
-
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct OverlaySettings {
@@ -140,9 +132,6 @@ pub struct OverlaySettings {
     pub margin: i32,
     /// Horizontal shift from the monitor centre, in logical pixels.
     pub offset_x: i32,
-    /// Streaming updates words immediately; sentence blocks replace the
-    /// caption when a sentence is finalized.
-    pub caption_mode: CaptionMode,
     pub show_metadata: bool,
     pub collapse_after_secs: u32,
     /// Monitor name to use. `None` means the primary monitor.
@@ -161,7 +150,6 @@ impl Default for OverlaySettings {
             anchor: OverlayAnchor::Bottom,
             margin: 56,
             offset_x: 0,
-            caption_mode: CaptionMode::SentenceBlocks,
             show_metadata: true,
             collapse_after_secs: 20,
             monitor: None,
@@ -327,12 +315,6 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let loaded = AppConfig::load(&dir.path().join("missing.json")).unwrap();
         assert_eq!(loaded, AppConfig::default());
-    }
-
-    #[test]
-    fn old_overlay_config_defaults_to_sentence_blocks() {
-        let overlay: OverlaySettings = serde_json::from_str("{}").unwrap();
-        assert_eq!(overlay.caption_mode, CaptionMode::SentenceBlocks);
     }
 
     #[test]

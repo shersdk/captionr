@@ -1,6 +1,5 @@
 export type AudioMode = "microphone" | "system" | "both";
 export type OverlayAnchor = "bottom" | "top";
-export type CaptionMode = "streaming" | "sentence_blocks";
 export type CaptionFormat = "srt" | "vtt" | "txt";
 
 export interface AudioSettings {
@@ -17,7 +16,6 @@ export interface OverlaySettings {
   anchor: OverlayAnchor;
   margin: number;
   offset_x: number;
-  caption_mode: CaptionMode;
   show_metadata: boolean;
   collapse_after_secs: number;
   monitor: string | null;
@@ -61,7 +59,6 @@ export interface LiveSnapshot {
   language: string | null;
   model_pack: string | null;
   display_text: string;
-  overlay_text: string;
   error: string | null;
   model_ready: boolean;
   model_languages: string[];

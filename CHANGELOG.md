@@ -33,10 +33,6 @@ that stay readable over the desktop without getting in the way.
   right edge to resize it, and save from the overlay. Layout editing is
   available from **Settings → Caption overlay**, the tray menu, and
   `captionr --edit-overlay`.
-- Sentence block caption mode, now the default. The overlay shows completed
-  caption blocks and replaces a block when the next sentence is finalized.
-  Streaming updates remain available in Settings, and the status row is hidden
-  while sentence blocks are selected.
 - Horizontal overlay offset and a wider range of caption width and vertical
   placement controls.
 - A refined dark Vector C app icon with a violet caption node. The master SVG,

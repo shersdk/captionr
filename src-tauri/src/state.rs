@@ -47,7 +47,6 @@ pub struct LiveSnapshot {
     pub language: Option<String>,
     pub model_pack: Option<String>,
     pub display_text: String,
-    pub overlay_text: String,
     pub error: Option<String>,
     pub model_ready: bool,
     pub model_languages: Vec<String>,

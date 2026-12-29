@@ -22,7 +22,6 @@ import type {
   AudioDevice,
   AudioInventory,
   AudioMode,
-  CaptionMode,
   HotkeyStatus,
   LiveSnapshot,
   MonitorInfo,
@@ -411,23 +410,6 @@ export function SettingsPage({
               </span>
             </div>
             <div className="field-grid field-grid-overlay">
-              <div className="field field-full">
-                <span className="field-label">Caption updates</span>
-                <Segmented<CaptionMode>
-                  ariaLabel="Caption update mode"
-                  value={draft.overlay.caption_mode}
-                  onChange={(caption_mode) => updateOverlay({ caption_mode })}
-                  options={[
-                    { value: "streaming", label: "Streaming" },
-                    { value: "sentence_blocks", label: "Sentence blocks" },
-                  ]}
-                />
-                <p className="hint">
-                  {draft.overlay.caption_mode === "sentence_blocks"
-                    ? "Sentence blocks replace the whole caption when a sentence is complete. Longer sentences split to fit the selected line count."
-                    : "Streaming updates captions as words are recognized."}
-                </p>
-              </div>
               <div className="field">
                 <label htmlFor="overlay-font">Font size</label>
                 <div className="range-row">
@@ -561,18 +543,10 @@ export function SettingsPage({
             </div>
             <div className="switch-stack">
               <Switch
-                checked={
-                  draft.overlay.show_metadata &&
-                  draft.overlay.caption_mode === "streaming"
-                }
-                disabled={draft.overlay.caption_mode === "sentence_blocks"}
+                checked={draft.overlay.show_metadata}
                 onChange={(show_metadata) => updateOverlay({ show_metadata })}
                 label="Show source, language, and timer"
-                description={
-                  draft.overlay.caption_mode === "sentence_blocks"
-                    ? "Hidden while sentence blocks are selected."
-                    : "A subtle status row above the caption text."
-                }
+                description="A subtle status row above the caption text."
               />
               <Switch
                 checked={draft.overlay.high_contrast}

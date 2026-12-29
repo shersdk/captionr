@@ -1,18 +1,16 @@
 //! Serializes start/stop, audio capture, ASR event handling, and persistence.
 
-use std::collections::VecDeque;
 use std::sync::Arc;
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use caption_audio::{self, AudioInventory, CaptureConfig, CaptureEvent, CaptureHandle, DeviceKind};
 use caption_core::captions::assemble;
 use caption_core::{
-    AppConfig, AudioMode, CaptionCue, CaptionWord, CueOptions, Engine, EngineCommand, EngineEvent,
-    LiveCaptionBuffer, NewSession,
+    AppConfig, AudioMode, CaptionWord, Engine, EngineCommand, EngineEvent, NewSession,
 };
 use chrono::Local;
-use crossbeam_channel::{Receiver, Sender, after, bounded, never, select};
+use crossbeam_channel::{Receiver, Sender, bounded, select};
 use tauri::{AppHandle, Emitter};
 
 use crate::overlay;
@@ -21,8 +19,6 @@ use crate::state::{CaptionPhase, ControllerCommand, LiveSnapshot, SharedState};
 const BEAM: u32 = 4;
 const MAX_DISPLAY_WORDS: usize = 400;
 const TYPE_DELAY_MS: u64 = 1_800;
-/// Minimum time a released block stays visible before the next queued block.
-const CAPTION_BLOCK_HOLD: Duration = Duration::from_millis(600);
 
 pub fn spawn(
     app: AppHandle,
@@ -50,9 +46,6 @@ struct Runtime {
     final_words: Vec<CaptionWord>,
     partial_open: Vec<CaptionWord>,
     partial_tail: Vec<CaptionWord>,
-    caption_blocks: LiveCaptionBuffer,
-    caption_queue: VecDeque<CaptionCue>,
-    caption_next_at: Option<Instant>,
     capture: Option<CaptureHandle>,
     forwarder: Option<JoinHandle<()>>,
     gate: Option<Sender<()>>,
@@ -80,24 +73,6 @@ impl Runtime {
     fn clear_partial(&mut self) {
         self.partial_open.clear();
         self.partial_tail.clear();
-    }
-
-    fn enqueue_caption_cues(&mut self, cues: Vec<CaptionCue>) -> Option<String> {
-        self.caption_queue.extend(cues);
-        if self.caption_queue.is_empty() {
-            return None;
-        }
-        let now = Instant::now();
-        if self.caption_next_at.is_some_and(|next| now < next) {
-            return None;
-        }
-        self.advance_caption_queue()
-    }
-
-    fn advance_caption_queue(&mut self) -> Option<String> {
-        let cue = self.caption_queue.pop_front()?;
-        self.caption_next_at = Some(Instant::now() + CAPTION_BLOCK_HOLD);
-        Some(cue.lines.join("\n"))
     }
 
     fn stop_capture(&mut self) {
@@ -216,15 +191,6 @@ impl Controller {
         let control_rx = self.control_rx.clone();
         let engine_events = self.engine.events.clone();
         loop {
-            let caption_timer = self
-                .runtime
-                .as_ref()
-                .filter(|runtime| !runtime.caption_queue.is_empty())
-                .map(|runtime| {
-                    let due = runtime.caption_next_at.unwrap_or_else(Instant::now);
-                    after(due.saturating_duration_since(Instant::now()))
-                })
-                .unwrap_or_else(never);
             select! {
                 recv(control_rx) -> command => {
                     match command {
@@ -244,15 +210,6 @@ impl Controller {
                             }
                         }
                         Err(_) => break,
-                    }
-                }
-                recv(caption_timer) -> _ => {
-                    let text = self
-                        .runtime
-                        .as_mut()
-                        .and_then(|runtime| runtime.advance_caption_queue());
-                    if let Some(text) = text {
-                        self.publish(|live| live.overlay_text = text);
                     }
                 }
             }
@@ -345,7 +302,6 @@ impl Controller {
             live.language = Some(config.language.clone());
             live.model_pack = Some(config.model_pack.clone());
             live.display_text.clear();
-            live.overlay_text.clear();
             live.error = None;
             live.model_ready = live.model_ready
                 && live.model_pack_loaded.as_deref() == Some(config.model_pack.as_str());
@@ -402,9 +358,6 @@ impl Controller {
             final_words: Vec::new(),
             partial_open: Vec::new(),
             partial_tail: Vec::new(),
-            caption_blocks: LiveCaptionBuffer::default(),
-            caption_queue: VecDeque::new(),
-            caption_next_at: None,
             capture: None,
             forwarder: None,
             gate: None,
@@ -603,21 +556,8 @@ impl Controller {
                         Err(error) => log::error!("could not save caption words: {error}"),
                     }
                 }
-                let overlay_settings = self.shared.config_snapshot().overlay;
-                let cue_options = CueOptions::for_live(
-                    overlay_settings.max_width,
-                    overlay_settings.font_size,
-                    overlay_settings.lines,
-                );
-                let ready_cues = runtime.caption_blocks.push_final(&words, &cue_options);
-                let overlay_text = runtime.enqueue_caption_cues(ready_cues);
                 let display = runtime.display_text();
-                self.publish(|live| {
-                    live.display_text = display;
-                    if let Some(text) = overlay_text {
-                        live.overlay_text = text;
-                    }
-                });
+                self.publish(|live| live.display_text = display);
                 if saved {
                     self.emit_sessions_changed();
                 }
@@ -647,10 +587,7 @@ impl Controller {
                     self.emit_sessions_changed();
                 }
             }
-            EngineEvent::Eou { .. } => {
-                // Eou can arrive before the final commit for the sentence, so
-                // the block buffer releases on the finalized word punctuation.
-            }
+            EngineEvent::Eou { .. } => {}
             EngineEvent::SessionFinished { duration_seconds } => {
                 return self.finish_session(duration_seconds);
             }
@@ -711,17 +648,6 @@ impl Controller {
         let duration_ms = (duration_seconds * 1000.0).round().max(0.0) as i64;
         let interrupted = runtime.interrupted;
         self.persist_finished(&mut runtime, duration_ms, interrupted, true);
-        let overlay_settings = self.shared.config_snapshot().overlay;
-        let cue_options = CueOptions::for_live(
-            overlay_settings.max_width,
-            overlay_settings.font_size,
-            overlay_settings.lines,
-        );
-        let overlay_text = runtime
-            .caption_blocks
-            .flush(&cue_options)
-            .last()
-            .map(|cue| cue.lines.join("\n"));
         let display = runtime.display_text();
         let error = runtime.error.clone();
         let phase = if error.is_some() {
@@ -735,9 +661,6 @@ impl Controller {
             live.session_id = None;
             live.started_at_ms = None;
             live.display_text = display;
-            if let Some(text) = overlay_text {
-                live.overlay_text = text;
-            }
         });
         if runtime.session_id.is_some() {
             self.emit_sessions_changed();

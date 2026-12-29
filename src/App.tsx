@@ -41,7 +41,6 @@ const EMPTY_LIVE: LiveSnapshot = {
   language: null,
   model_pack: null,
   display_text: "",
-  overlay_text: "",
   error: null,
   model_ready: false,
   model_languages: [],
