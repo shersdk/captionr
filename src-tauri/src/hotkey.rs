@@ -19,14 +19,83 @@ fn publish_status(app: &AppHandle, shared: &Arc<SharedState>, status: HotkeyStat
     let _ = app.emit("hotkey-status", status);
 }
 
-/// Register (or re-register) the configured toggle shortcut. On Wayland this
-/// uses the GlobalShortcuts portal and may show the compositor's dialog.
+fn is_kde() -> bool {
+    ["XDG_CURRENT_DESKTOP", "XDG_SESSION_DESKTOP"]
+        .iter()
+        .filter_map(|key| std::env::var(key).ok())
+        .any(|value| value.to_ascii_lowercase().contains("kde"))
+}
+
+/// Register (or re-register) the configured toggle shortcut. On KDE Wayland
+/// this uses KDE's global shortcut service directly so the default binding is
+/// installed without a portal confirmation step. Other Wayland desktops use
+/// the GlobalShortcuts portal.
 pub fn register(app: &AppHandle, shared: &Arc<SharedState>, shortcut: &str) {
     if is_wayland() {
-        register_portal(app, shared, shortcut);
+        let _ = shared.portal_hotkey.lock().expect("portal lock").take();
+        let _ = shared.kde_hotkey.lock().expect("kde lock").take();
+        if is_kde() {
+            register_kde(app, shared, shortcut);
+        } else {
+            register_portal(app, shared, shortcut);
+        }
     } else {
         register_x11(app, shared, shortcut);
     }
+}
+
+fn register_kde(app: &AppHandle, shared: &Arc<SharedState>, shortcut: &str) {
+    publish_status(
+        app,
+        shared,
+        HotkeyStatus {
+            backend: "kde".into(),
+            ok: false,
+            message: "Connecting to KDE's global shortcut service…".into(),
+            shortcut: Some(shortcut.into()),
+        },
+    );
+
+    let app = app.clone();
+    let shared = Arc::clone(shared);
+    let control = shared.control.clone();
+    let shortcut = shortcut.to_string();
+    tauri::async_runtime::spawn(async move {
+        let component = app.config().identifier.clone();
+        let result = caption_platform::kde_shortcuts::register_toggle(
+            &component,
+            "captionr-toggle-captions",
+            "Start or stop Captionr captions",
+            &shortcut,
+            move || {
+                let _ = control.send(ControllerCommand::Toggle);
+            },
+        )
+        .await;
+        match result {
+            Ok(handle) => {
+                let actual = handle.trigger().to_string();
+                *shared.kde_hotkey.lock().expect("kde lock") = Some(handle);
+                log::info!("global shortcut registered through KDE global shortcuts: {actual}");
+                publish_status(
+                    &app,
+                    &shared,
+                    HotkeyStatus {
+                        backend: "kde".into(),
+                        ok: true,
+                        message: "Configured with KDE global shortcuts".into(),
+                        shortcut: Some(actual),
+                    },
+                );
+            }
+            Err(error) => {
+                log::warn!(
+                    "KDE global shortcut service unavailable: {error}; falling back to the portal"
+                );
+                register_portal(&app, &shared, &shortcut);
+            }
+        }
+    });
 }
 
 fn register_portal(app: &AppHandle, shared: &Arc<SharedState>, shortcut: &str) {

@@ -594,7 +594,7 @@ export function Onboarding({
               <span className="step-kicker">You’re ready</span>
               <h1>One shortcut. Captions anywhere.</h1>
               <p className="onboarding-lede">
-                Press the shortcut from any application to start captions. Your desktop may ask you to confirm it once.
+                Press the default Ctrl+Alt+C shortcut from any application to start captions. You can change it later in your desktop's shortcut settings.
               </p>
               <div className="setup-summary">
                 <div className="summary-row">

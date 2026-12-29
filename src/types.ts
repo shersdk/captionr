@@ -15,6 +15,7 @@ export interface OverlaySettings {
   opacity: number;
   anchor: OverlayAnchor;
   margin: number;
+  offset_x: number;
   show_metadata: boolean;
   collapse_after_secs: number;
   monitor: string | null;

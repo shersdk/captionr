@@ -3,7 +3,7 @@
 **Status:** Implemented for Linux (v1.0.0) · **Date:** 2026-12-29 · **App ID:** `io.github.shersdk.captionr` · **Repo:** [shersdk/captionr](https://github.com/shersdk/captionr) (private during development)
 **Supersedes:** the earlier hotkey-dictation/clipboard-paste plan. Captionr is now a continuous, local captioning app: no text injection and no clipboard manipulation.
 
-> **Implementation note (v1.0.0):** The Linux product described below is implemented in this repository. Release packages bundle the default model + Silero VAD, the portal shortcut is integrated with recovery controls, and update checks link to GitHub Releases. Automatic in-app update installation/signing is deliberately deferred; it is not part of 1.0. The remaining release QA items are long-duration (multi-hour) soak testing and acceptance of the desktop's GlobalShortcuts confirmation dialog on physical hardware. See [README.md](README.md) and [CHANGELOG.md](CHANGELOG.md) for the shipped surface and known limitations.
+> **Implementation note (v1.0.0):** The Linux product described below is implemented in this repository. Release packages bundle the default model + Silero VAD, the KDE global shortcut is registered directly with KGlobalAccel with a portal fallback, the live overlay has an on-screen move/resize editor, and update checks link to GitHub Releases. Automatic in-app update installation/signing is deliberately deferred; it is not part of 1.0. The remaining release QA items are long-duration (multi-hour) soak testing and acceptance of the desktop's GlobalShortcuts confirmation dialog on physical hardware. See [README.md](README.md) and [CHANGELOG.md](CHANGELOG.md) for the shipped surface and known limitations.
 
 ---
 
@@ -207,10 +207,10 @@ Live overlay display does not need cue boundaries; use CSS wrapping and a bottom
 
 The overlay is the defining feature and the highest platform risk.
 
-- Use a Tauri `WebviewWindow`: transparent, undecorated, non-resizable, always-on-top, skipped from taskbar, never focused. It is created at app startup with `visible(false)` and shown when captions start.
-- **Linux Wayland (KDE/KWin, and other layer-shell compositors):** convert the Tauri window into a `wlr-layer-shell` surface using `gtk-layer-shell` before it is mapped: layer `overlay`, anchored bottom-center, exclusive zone disabled, keyboard interactivity `none`, and an empty input region for click-through. `libgtk-layer-shell` is a runtime/build dependency. Test on KDE Plasma 6.6.7 Wayland as the reference.
-- **Linux X11:** use the standard Tauri always-on-top window and set an empty input shape/ignore-cursor-events so clicks pass through. Verify above full-screen video.
-- **Click-through:** prefer the framework’s `set_ignore_cursor_events`; if the Wayland path needs a native input region, set it in the platform module. There are no buttons in the overlay; all control is via tray, hotkey, and main window.
+- Use a Tauri `WebviewWindow`: transparent, undecorated, always-on-top, skipped from taskbar, and—except while the layout editor is open—never focused. It is created at app startup with `visible(false)` and shown when captions start. The window spans the selected monitor so the caption panel can be centered and moved freely.
+- **Linux Wayland (KDE/KWin, and other layer-shell compositors):** convert the Tauri window into a `wlr-layer-shell` surface using `gtk-layer-shell` before it is mapped: layer `overlay`, anchored to the monitor edges, exclusive zone disabled, keyboard interactivity `none`, and an empty input region for click-through. `libgtk-layer-shell` is a runtime/build dependency. Test on KDE Plasma 6.6.7 Wayland as the reference.
+- **Linux X11:** use the standard Tauri always-on-top window covering the selected monitor and set an empty input shape/ignore-cursor-events so clicks pass through. Verify above full-screen video.
+- **Click-through:** prefer the framework’s `set_ignore_cursor_events`; if the Wayland path needs a native input region, set it in the platform module. Normal captions have no buttons. An explicit **Move & resize on screen** mode temporarily enables pointer/keyboard input, shows controls, and saves the resulting panel offset, anchor, margin, and width; all other control remains via tray, hotkey, and main window.
 - **No focus:** the overlay must not activate the app or request keyboard focus. Verify by typing into a target app while captions update. The fallback (if a platform can’t guarantee a non-activating overlay) is an overlay that is shown but never focused via native flags, plus a focus-preservation measure; this must be proven in the Phase 0 spike, not assumed.
 - **Over full-screen:** layer-shell `overlay` layer for Wayland; always-on-top window for X11. Test over full-screen video in a browser and a video player.
 - **Hide on screen lock:** listen to the session lock signal (logind on Linux) and hide the overlay; do not show captured transcript on a lock screen. Pause captioning while locked unless the user explicitly enables “continue while locked” in Advanced.
@@ -220,11 +220,12 @@ The overlay is the defining feature and the highest platform risk.
 
 ### 3.10 Global hotkeys
 
-- **Wayland:** use the XDG Desktop Portal `GlobalShortcuts` interface through `ashpd` (or a maintained Tauri portal plugin) to register the toggle-captions action. The portal may show a KDE shortcut-assignment dialog on first run; onboarding must explain this. Register with the correct app ID (`io.github.shersdk.captionr`) and a desktop entry.
+- **KDE Wayland:** register the toggle-captions action directly with KDE's KGlobalAccel service and install the default `Ctrl+Alt+C` binding without a confirmation dialog. Read back an existing user assignment rather than overwriting it.
+- **Other Wayland desktops:** use the XDG Desktop Portal `GlobalShortcuts` interface through `ashpd` to register the toggle-captions action. The portal may show a shortcut-assignment dialog on first run; onboarding must explain this. Register with the correct app ID (`io.github.shersdk.captionr`) and a desktop entry.
 - **X11 and future Windows/macOS:** use a global shortcut implementation. Do not require a modifier-only key; the only hotkey is a **toggle** with a key combination.
 - **Fallback:** the `captionr --toggle` CLI entry point connects to the running instance through single-instance IPC and toggles captions. This also enables users to assign the action to a desktop-environment shortcut if the portal is unavailable.
 - Tray menu start/stop is always available. Never make hotkey registration failure block captioning.
-- Default chord proposal: `Ctrl+Alt+C` on Linux. If the portal chooses/asks for a chord, display the assigned shortcut as returned to the app or tell the user where it is configured.
+- Default chord: `Ctrl+Alt+C` on Linux. On KDE it is installed automatically with KGlobalAccel; elsewhere display the assigned shortcut as returned to the app or tell the user where it is configured.
 - No push-to-talk. Holding a modifier is unnecessary for continuous captioning and creates avoidable cross-platform friction.
 
 ### 3.11 Persistence and data model

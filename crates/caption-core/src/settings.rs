@@ -128,7 +128,10 @@ pub struct OverlaySettings {
     pub max_width: u32,
     pub opacity: f32,
     pub anchor: OverlayAnchor,
+    /// Distance in logical pixels from the anchored screen edge.
     pub margin: i32,
+    /// Horizontal shift from the monitor centre, in logical pixels.
+    pub offset_x: i32,
     pub show_metadata: bool,
     pub collapse_after_secs: u32,
     /// Monitor name to use. `None` means the primary monitor.
@@ -146,6 +149,7 @@ impl Default for OverlaySettings {
             opacity: 0.88,
             anchor: OverlayAnchor::Bottom,
             margin: 56,
+            offset_x: 0,
             show_metadata: true,
             collapse_after_secs: 20,
             monitor: None,
@@ -220,9 +224,10 @@ impl AppConfig {
     pub fn normalized(mut self) -> Self {
         self.overlay.font_size = self.overlay.font_size.clamp(20, 72);
         self.overlay.lines = self.overlay.lines.clamp(1, 3);
-        self.overlay.max_width = self.overlay.max_width.clamp(480, 1800);
+        self.overlay.max_width = self.overlay.max_width.clamp(360, 2400);
         self.overlay.opacity = self.overlay.opacity.clamp(0.35, 1.0);
-        self.overlay.margin = self.overlay.margin.clamp(0, 240);
+        self.overlay.margin = self.overlay.margin.clamp(0, 2400);
+        self.overlay.offset_x = self.overlay.offset_x.clamp(-4000, 4000);
         self.overlay.collapse_after_secs = self.overlay.collapse_after_secs.min(300);
         if self.language.trim().is_empty() {
             self.language = "en".into();

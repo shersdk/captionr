@@ -3,9 +3,11 @@
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::sync::atomic::AtomicBool;
 
 use caption_audio::AudioInventory;
 use caption_core::{AppConfig, AppPaths, AudioMode, ModelStore, Store};
+use caption_platform::kde_shortcuts::KdeShortcut;
 use caption_platform::portal_shortcuts::PortalShortcut;
 use caption_platform::screen_lock::LockWatcher;
 use crossbeam_channel::Sender;
@@ -77,9 +79,11 @@ pub struct SharedState {
     pub downloads: Mutex<HashSet<String>>,
     pub audio: Mutex<Option<AudioInventory>>,
     pub portal_hotkey: Mutex<Option<PortalShortcut>>,
+    pub kde_hotkey: Mutex<Option<KdeShortcut>>,
     pub x11_shortcut: Mutex<Option<String>>,
     pub lock_watcher: Mutex<Option<LockWatcher>>,
     pub hotkey_status: Mutex<HotkeyStatus>,
+    pub overlay_editing: AtomicBool,
 }
 
 impl SharedState {

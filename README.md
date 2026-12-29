@@ -18,16 +18,18 @@ are in [CHANGELOG.md](CHANGELOG.md).
 - **Live overlay** — the latest 1–3 caption lines float above other windows,
   never take keyboard focus, and pass mouse clicks through. Font size, width,
   opacity, position, line count, monitor, quiet-state collapse, high contrast,
-  and reduced motion are configurable.
+  and reduced motion are configurable. Choose **Move & resize on screen** in
+  Settings to drag the live overlay and resize the caption panel directly.
 - **Audio sources** — microphone, system audio (desktop output, via the
   PulseAudio/PipeWire monitor), or both mixed. Configured devices are remembered.
 - **Languages** — TinyASR packs cover 75 languages/scripts. English, Spanish,
   Italian, and Portuguese ship in the default pack; other packs download in-app
   with resume, progress, and checksum verification.
 - **Hotkey and tray** — a global shortcut toggles captions. The tray menu can
-  also start/stop them, open the app, hide the overlay, or quit. On Wayland the
-  shortcut is registered through the XDG GlobalShortcuts portal; X11 uses a
-  native key grab.
+  also start/stop them, open the app, hide or move the overlay, or quit. On KDE
+  Wayland the default shortcut is registered directly with KDE's global
+  shortcut service; other Wayland desktops use the XDG GlobalShortcuts portal,
+  and X11 uses a native key grab.
 - **Sessions** — caption words, timings, source, and language are stored
   locally in SQLite. Search, rename, delete, copy, and export to SRT, WebVTT, or
   plain text. Empty sessions are discarded.
@@ -70,11 +72,12 @@ not installed, so the GlobalShortcuts portal can find its app ID.
 ## First run
 
 Captionr's setup asks where it should listen, which language pack to use, and
-how captions should look. It then asks the desktop to bind `Ctrl+Alt+C`. On KDE,
-the desktop may show a "Global Shortcuts Requested" dialog; accept it to finish
-binding the key. If the key is not bound (for example after cancelling that
-dialog), open **Settings → Shortcut** and use **Open shortcut settings**; the
-status updates automatically when the desktop applies the change.
+how captions should look. The default toggle shortcut is `Ctrl+Alt+C`. On KDE
+Wayland it is installed directly through KDE's global shortcut service, so
+there is no extra confirmation dialog. On other Wayland desktops the portal may
+ask for confirmation; accept it once. To change or restore the key, open
+**Settings → Shortcut** and use the shortcut/change button, or use your
+desktop's shortcut settings directly.
 
 ## Using Captionr
 
@@ -130,8 +133,9 @@ Windows and macOS are follow-up adapters. They are not part of this release.
 - No in-app cue editing; export and edit SRT/VTT externally if needed.
 - Update checks notify and link to the release notes. Captionr does not
   automatically download or install an update.
-- Global shortcut behavior is owned by the desktop's GlobalShortcuts portal. If
-  the desktop leaves a shortcut unassigned, assign it from Settings → Shortcut.
+- KDE Wayland uses KDE's global shortcut service for the toggle action. Other
+  Wayland desktops use the XDG GlobalShortcuts portal; if one leaves the
+  shortcut unassigned, assign it from Settings → Shortcut.
 - System-audio device names and availability come from the PulseAudio server
   and can differ between headphones, speakers, and docks.
 
@@ -183,7 +187,7 @@ PulseAudio/PipeWire session is available.
 ```text
 crates/caption-core/       ASR engine worker, caption projection, cue export, SQLite, models, settings
 crates/caption-audio/      PulseAudio/PipeWire capture and device inventory
-crates/caption-platform/   layer-shell FFI, GlobalShortcuts portal, screen-lock watcher
+crates/caption-platform/   layer-shell FFI, KGlobalAccel, GlobalShortcuts portal, screen-lock watcher
 src-tauri/                 Tauri app: controller, commands, tray, overlay, windows, packaging
 src/                       React UI: live, sessions, models, settings, onboarding, overlay
 scripts/                   model fetch/verify and manifest generation

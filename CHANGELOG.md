@@ -16,9 +16,10 @@ that stay readable over the desktop without getting in the way.
   scripts. The English/Spanish/Italian/Portuguese pack and Silero VAD are
   bundled in release packages; other packs download in-app with resume,
   progress, and SHA-256 verification.
-- Global toggle shortcut via the XDG GlobalShortcuts portal on Wayland and a
-  native grab on X11, with recovery controls in Settings when the desktop
-  leaves the shortcut unassigned.
+- Global toggle shortcut via KDE's global shortcut service on KDE Wayland,
+  the XDG GlobalShortcuts portal on other Wayland desktops, and a native grab
+  on X11, with recovery controls in Settings when the desktop leaves the
+  shortcut unassigned.
 - Tray controls for starting/stopping captions, opening the app, hiding the
   overlay, and quitting.
 - Local SQLite session history with search, rename, delete, copy, and SRT,
@@ -28,6 +29,12 @@ that stay readable over the desktop without getting in the way.
 - A refreshed minimal interface with a charcoal and violet palette, an icon-rail
   navigation bar, flatter cards, compact page headers, and restyled onboarding,
   sessions, models, settings, About, dialogs, and overlay surfaces.
+- On-screen overlay layout editing: drag to move the caption panel, drag its
+  right edge to resize it, and save from the overlay. Layout editing is
+  available from **Settings → Caption overlay**, the tray menu, and
+  `captionr --edit-overlay`.
+- Horizontal overlay offset and a wider range of caption width and vertical
+  placement controls.
 - A new gradient caption-bubble logo on a light tile, used in the app icon,
   sidebar, onboarding header, loading screen, and package artwork.
 - Crash recovery for active sessions; lock-screen pause via a persistent D-Bus
@@ -45,6 +52,11 @@ that stay readable over the desktop without getting in the way.
 - On Wayland, the window's application ID now matches the installed
   `Captionr.desktop` entry, so KDE taskbars and title bars show the Captionr
   icon instead of the generic Wayland fallback.
+- The caption overlay now spans the selected monitor and centers its panel
+  correctly; previously it was constrained to an 1180px-wide window and could
+  appear left-aligned.
+- On KDE Wayland, `Ctrl+Alt+C` is registered directly and works without
+  accepting a global-shortcuts confirmation dialog.
 
 ### Notes
 

@@ -483,6 +483,7 @@ dependencies = [
  "log",
  "thiserror 2.0.27",
  "tokio",
+ "zbus 6.9.0",
 ]
 
 [[package]]

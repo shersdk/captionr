@@ -8,6 +8,7 @@ import type {
   LiveSnapshot,
   ModelsView,
   MonitorInfo,
+  OverlaySettings,
   SessionDetail,
   SessionSummary,
   UpdateInfo,
@@ -27,6 +28,11 @@ export const api = {
   stopCaptions: () => invoke<void>("stop_captions"),
   toggleCaptions: () => invoke<void>("toggle_captions"),
   overlayHide: () => invoke<void>("overlay_hide"),
+  overlayEditState: () => invoke<boolean>("overlay_edit_state"),
+  startOverlayEdit: () => invoke<void>("start_overlay_edit"),
+  finishOverlayEdit: (overlay: OverlaySettings) =>
+    invoke<AppConfig>("finish_overlay_edit", { overlay }),
+  cancelOverlayEdit: () => invoke<void>("cancel_overlay_edit"),
   listSessions: (search: string | null) => invoke<SessionSummary[]>("list_sessions", { search }),
   getSession: (sessionId: string) => invoke<SessionDetail>("get_session", { sessionId }),
   renameSession: (sessionId: string, title: string) =>

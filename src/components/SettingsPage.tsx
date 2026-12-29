@@ -7,6 +7,7 @@ import {
   Layers,
   Mic,
   Monitor,
+  Move,
   RefreshCw,
   Shield,
   Trash2,
@@ -134,6 +135,7 @@ export function SettingsPage({
   const [saving, setSaving] = useState(false);
   const [refreshingAudio, setRefreshingAudio] = useState(false);
   const [shortcutBusy, setShortcutBusy] = useState(false);
+  const [overlayEditBusy, setOverlayEditBusy] = useState(false);
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
   const [clearTarget, setClearTarget] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -143,6 +145,16 @@ export function SettingsPage({
 
   const active = live.phase === "starting" || live.phase === "captioning" || live.phase === "stopping";
   const dirty = JSON.stringify(draft) !== savedRef.current;
+
+  // The live overlay can save layout changes while Settings is open. Pull
+  // those changes in when there are no unsaved local edits.
+  useEffect(() => {
+    const next = JSON.stringify(config);
+    if (next === savedRef.current) return;
+    const hadLocalEdits = latestDraftRef.current !== savedRef.current;
+    savedRef.current = next;
+    if (!hadLocalEdits) setDraft(config);
+  }, [config]);
 
   useEffect(() => {
     let cancelled = false;
@@ -195,6 +207,22 @@ export function SettingsPage({
 
   function updateOverlay(patch: Partial<OverlaySettings>) {
     update((current) => ({ ...current, overlay: { ...current.overlay, ...patch } }));
+  }
+
+  async function startOverlayEditing() {
+    setOverlayEditBusy(true);
+    try {
+      const draftJson = JSON.stringify(draft);
+      const saved = await onSaveConfig(draft);
+      savedRef.current = JSON.stringify(saved);
+      if (latestDraftRef.current === draftJson) setDraft(saved);
+      await api.startOverlayEdit();
+      notify("Drag the overlay to move or resize it. Choose Done or press Esc when finished.");
+    } catch (error) {
+      notify(String(error), "error");
+    } finally {
+      setOverlayEditBusy(false);
+    }
   }
 
   async function handleRefreshAudio() {
@@ -368,6 +396,19 @@ export function SettingsPage({
             icon={<Type size={19} />}
           >
             <OverlayPreview settings={draft.overlay} />
+            <div className="overlay-edit-row">
+              <Button
+                variant="secondary"
+                icon={<Move size={15} />}
+                disabled={overlayEditBusy || saving}
+                onClick={() => void startOverlayEditing()}
+              >
+                {overlayEditBusy ? "Preparing…" : "Move & resize on screen"}
+              </Button>
+              <span className="hint">
+                Drag the live overlay to move it, or drag its right edge to resize it.
+              </span>
+            </div>
             <div className="field-grid field-grid-overlay">
               <div className="field">
                 <label htmlFor="overlay-font">Font size</label>
@@ -402,8 +443,8 @@ export function SettingsPage({
                   <input
                     id="overlay-width"
                     type="range"
-                    min={640}
-                    max={1600}
+                    min={360}
+                    max={2400}
                     step={20}
                     value={draft.overlay.max_width}
                     onChange={(event) => updateOverlay({ max_width: Number(event.target.value) })}
@@ -470,7 +511,7 @@ export function SettingsPage({
                     id="overlay-margin"
                     type="range"
                     min={0}
-                    max={200}
+                    max={2000}
                     step={4}
                     value={draft.overlay.margin}
                     onChange={(event) => updateOverlay({ margin: Number(event.target.value) })}
@@ -540,7 +581,7 @@ export function SettingsPage({
               </div>
               <p className="hint">{hotkey.message}</p>
             </div>
-            {hotkey.backend !== "portal" ? (
+            {hotkey.backend === "x11" ? (
               <div className="field">
                 <label htmlFor="settings-shortcut">Preferred shortcut</label>
                 <input
@@ -575,7 +616,9 @@ export function SettingsPage({
             ) : (
               <>
                 <p className="hint">
-                  Use your desktop’s shortcut settings to choose or change this key, or to restore it if it was removed. Changes are reflected here automatically.
+                  {hotkey.backend === "kde"
+                    ? "Use KDE’s shortcut settings to choose or change this key, or to restore Ctrl+Alt+C if it was removed."
+                    : "Use your desktop’s shortcut settings to choose or change this key, or to restore it if it was removed. Changes are reflected here automatically."}
                 </p>
                 <div className="inline-actions">
                   <Button

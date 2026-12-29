@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use caption_audio::AudioInventory;
 use caption_core::DownloadProgress;
+use caption_core::settings::OverlaySettings;
 use caption_core::{
     AppConfig, CaptionFormat, CueOptions, SessionDetail, SessionSummary, build_cues, export_cues,
     model_manifest, model_pack,
@@ -277,6 +278,52 @@ fn warm_pack(shared: &SharedState, pack_id: &str) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub fn overlay_edit_state(state: State<'_, Arc<SharedState>>) -> bool {
+    state
+        .overlay_editing
+        .load(std::sync::atomic::Ordering::SeqCst)
+}
+
+#[tauri::command]
+pub fn start_overlay_edit(
+    app: AppHandle,
+    state: State<'_, Arc<SharedState>>,
+) -> Result<(), String> {
+    crate::overlay::begin_edit(&app, &state);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn finish_overlay_edit(
+    app: AppHandle,
+    state: State<'_, Arc<SharedState>>,
+    overlay: OverlaySettings,
+) -> Result<AppConfig, String> {
+    let old = state.config_snapshot();
+    let mut new = old.clone();
+    new.overlay = overlay;
+    let new = new.normalized();
+    new.save(&state.paths.config_file)
+        .map_err(|error| error.to_string())?;
+    *state.config.lock().expect("config lock") = new.clone();
+    crate::overlay::apply_layout(&app, &new.overlay);
+    let _ = app.emit("config-changed", &new);
+    let active = state.live_snapshot().phase.is_active();
+    crate::overlay::end_edit(&app, &state, active);
+    Ok(new)
+}
+
+#[tauri::command]
+pub fn cancel_overlay_edit(
+    app: AppHandle,
+    state: State<'_, Arc<SharedState>>,
+) -> Result<(), String> {
+    let active = state.live_snapshot().phase.is_active();
+    crate::overlay::end_edit(&app, &state, active);
+    Ok(())
+}
+
+#[tauri::command]
 pub fn save_config(
     app: AppHandle,
     state: State<'_, Arc<SharedState>>,
@@ -338,7 +385,13 @@ pub fn save_config(
 }
 
 #[tauri::command]
-pub fn overlay_hide(app: AppHandle) -> Result<(), String> {
+pub fn overlay_hide(app: AppHandle, state: State<'_, Arc<SharedState>>) -> Result<(), String> {
+    if state
+        .overlay_editing
+        .load(std::sync::atomic::Ordering::SeqCst)
+    {
+        return Ok(());
+    }
     crate::overlay::hide(&app).map_err(|error| error.to_string())
 }
 

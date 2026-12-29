@@ -46,6 +46,9 @@ pub fn run() {
 
     let arguments: Vec<String> = std::env::args().collect();
     let launched_with_toggle = arguments.iter().any(|argument| argument == "--toggle");
+    let launched_with_edit = arguments
+        .iter()
+        .any(|argument| argument == "--edit-overlay");
     let from_autostart = arguments
         .iter()
         .any(|argument| argument == "--from-autostart");
@@ -71,7 +74,19 @@ pub fn run() {
             move |app, args, _cwd| {
                 if args.iter().any(|argument| argument == "--toggle") {
                     let _ = single_control.send(ControllerCommand::Toggle);
-                } else {
+                }
+                if args.iter().any(|argument| argument == "--edit-overlay")
+                    && let Some(state) = app.try_state::<Arc<SharedState>>()
+                {
+                    let state = state.inner().clone();
+                    let app_for_edit = app.clone();
+                    let _ = app.run_on_main_thread(move || {
+                        overlay::begin_edit(&app_for_edit, &state);
+                    });
+                }
+                if !args.iter().any(|argument| argument == "--toggle")
+                    && !args.iter().any(|argument| argument == "--edit-overlay")
+                {
                     let app_for_open = app.clone();
                     let _ = app.run_on_main_thread(move || {
                         let _ = window::open(&app_for_open);
@@ -123,9 +138,11 @@ pub fn run() {
                 downloads: Mutex::new(HashSet::new()),
                 audio: Mutex::new(None),
                 portal_hotkey: Mutex::new(None),
+                kde_hotkey: Mutex::new(None),
                 x11_shortcut: Mutex::new(None),
                 lock_watcher: Mutex::new(None),
                 hotkey_status: Mutex::new(initial_hotkey),
+                overlay_editing: std::sync::atomic::AtomicBool::new(false),
             });
             app.manage(shared.clone());
 
@@ -230,6 +247,9 @@ pub fn run() {
             if should_open_main {
                 window::open(&handle)?;
             }
+            if launched_with_edit {
+                overlay::begin_edit(&handle, &shared);
+            }
             if launched_with_toggle && config.onboarding_complete && model_installed {
                 let _ = shared.control.send(ControllerCommand::Toggle);
             }
@@ -254,6 +274,10 @@ pub fn run() {
             commands::warm_active_model,
             commands::save_config,
             commands::overlay_hide,
+            commands::overlay_edit_state,
+            commands::start_overlay_edit,
+            commands::finish_overlay_edit,
+            commands::cancel_overlay_edit,
             commands::start_captions,
             commands::stop_captions,
             commands::toggle_captions,

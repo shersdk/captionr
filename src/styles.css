@@ -1979,6 +1979,18 @@ kbd {
   gap: 13px;
 }
 
+.overlay-edit-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 10px 0 16px;
+}
+
+.overlay-edit-row .hint {
+  margin-top: 0;
+}
+
 .overlay-preview {
   display: flex;
   align-items: flex-end;
@@ -2314,14 +2326,21 @@ kbd {
   --caption-width: 1040px;
   --caption-opacity: 0.88;
   --caption-margin: 56px;
+  --caption-offset-x: 0px;
 }
 
 .overlay-root.anchor-bottom {
   justify-content: flex-end;
+  padding-bottom: var(--caption-margin);
 }
 
 .overlay-root.anchor-top {
   justify-content: flex-start;
+  padding-top: var(--caption-margin);
+}
+
+.overlay-root:not(.is-editing) .caption-pill {
+  transform: translateX(var(--caption-offset-x));
 }
 
 .overlay-stage {
@@ -2344,6 +2363,133 @@ kbd {
 .overlay-root.is-contrast .caption-pill {
   border-color: rgba(255, 255, 255, 0.42);
   background: #030405;
+}
+
+.overlay-root.is-editing {
+  display: block;
+  pointer-events: auto;
+  background: rgba(3, 5, 10, 0.34);
+  user-select: none;
+  touch-action: none;
+}
+
+.overlay-edit-bar {
+  position: fixed;
+  z-index: 20;
+  top: 20px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: min(760px, calc(100vw - 32px));
+  padding: 13px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  color: #fff;
+  background: rgba(18, 18, 24, 0.96);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.45);
+  transform: translateX(-50%);
+}
+
+.overlay-edit-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.overlay-edit-copy strong {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.overlay-edit-copy span {
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.overlay-edit-error {
+  max-width: 230px;
+  color: #ffb4b4;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.overlay-edit-actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.overlay-edit-button {
+  padding: 7px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 9px;
+  color: rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.06);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.overlay-edit-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.overlay-edit-button.is-primary {
+  border-color: rgba(197, 186, 255, 0.65);
+  color: #16131f;
+  background: #c5baff;
+}
+
+.overlay-edit-button.is-primary:hover:not(:disabled) {
+  background: #d9d2ff;
+}
+
+.overlay-edit-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.overlay-edit-pill {
+  position: fixed;
+  z-index: 10;
+  max-width: none;
+  padding-right: 30px;
+  cursor: grab;
+  touch-action: none;
+  outline: 1px dashed rgba(197, 186, 255, 0.78);
+  outline-offset: 5px;
+  transform: none;
+}
+
+.overlay-edit-pill:active {
+  cursor: grabbing;
+}
+
+.overlay-edit-resize {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.overlay-edit-resize::after {
+  width: 4px;
+  height: 38px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.48);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  content: "";
 }
 
 .caption-pill.compact-pill {

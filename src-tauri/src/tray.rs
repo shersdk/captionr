@@ -13,9 +13,26 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let captions = MenuItem::with_id(app, "captions", "Start / stop captions", true, None::<&str>)?;
     let open = MenuItem::with_id(app, "open", "Open Captionr", true, None::<&str>)?;
     let hide_overlay = MenuItem::with_id(app, "hide-overlay", "Hide overlay", true, None::<&str>)?;
+    let move_overlay = MenuItem::with_id(
+        app,
+        "move-overlay",
+        "Move / resize overlay",
+        true,
+        None::<&str>,
+    )?;
     let quit = MenuItem::with_id(app, "quit", "Quit Captionr", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
-    let menu = Menu::with_items(app, &[&captions, &open, &hide_overlay, &separator, &quit])?;
+    let menu = Menu::with_items(
+        app,
+        &[
+            &captions,
+            &open,
+            &hide_overlay,
+            &move_overlay,
+            &separator,
+            &quit,
+        ],
+    )?;
 
     let mut builder = TrayIconBuilder::with_id("captionr")
         .menu(&menu)
@@ -32,6 +49,11 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             }
             "hide-overlay" => {
                 let _ = overlay::hide(app);
+            }
+            "move-overlay" => {
+                if let Some(state) = app.try_state::<Arc<SharedState>>() {
+                    overlay::begin_edit(app, &state);
+                }
             }
             "quit" => {
                 if let Some(state) = app.try_state::<Arc<SharedState>>() {
