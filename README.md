@@ -147,6 +147,8 @@ Windows and macOS are follow-up adapters. They are not part of this release.
   `libpulse-dev`, `libayatana-appindicator3-dev`, `libxdo-dev`, `librsvg2-dev`,
   `patchelf`, and `build-essential`
 - A PulseAudio or PipeWire-Pulse session for live-caption tests
+- The pinned model assets (fetched by `scripts/fetch_models.sh`) for compiling
+  the Tauri crate and building release packages
 
 ### Commands
 
@@ -157,7 +159,9 @@ pnpm build                 # TypeScript check + Vite production build
 # Run the app
 pnpm tauri dev
 
-# Fetch the pinned default model + Silero VAD into ./models
+# Fetch the pinned default model + Silero VAD into ./models.
+# Tauri's build script verifies these resources, so fetch them before compiling
+# or testing the Tauri crate.
 bash scripts/fetch_models.sh
 
 # Unit and integration tests
