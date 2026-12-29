@@ -1,210 +1,209 @@
 # Captionr
 
-Real-time, on-device captions for the Linux desktop, with a click-through
-caption overlay, microphone/system-audio capture, local session history, and
-SRT/VTT/TXT export.
-
-**Status:** `1.0.0` — Linux desktop release (KDE Plasma Wayland is the primary
-target; X11 is the fallback). Captionr runs entirely on the computer. It has no
-accounts, cloud, telemetry, or audio recording.
-
-The product and architecture brief lives in [PLAN.md](PLAN.md). Release notes
-are in [CHANGELOG.md](CHANGELOG.md).
+Captionr is a Linux desktop application for live captions. It captures speech
+from a microphone, system audio, or both, displays the latest captions in an
+overlay that allows pointer input to pass through, and stores completed sessions
+locally for export. Speech recognition runs locally, and Captionr does not
+record audio.
 
 ![Captionr main window](docs/screenshots/main.png)
 
-## What it does
+Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
-- **Live overlay** — the latest 1–3 caption lines float above other windows,
-  never take keyboard focus, and pass mouse clicks through. Font size, width,
-  opacity, position, line count, monitor, quiet-state collapse, high contrast,
-  and reduced motion are configurable. Choose **Move & resize on screen** in
-  Settings to drag the live overlay and resize the caption panel directly.
-- **Audio sources** — microphone, system audio (desktop output, via the
-  PulseAudio/PipeWire monitor), or both mixed. Configured devices are remembered.
-- **Languages** — TinyASR packs cover 75 languages/scripts. English, Spanish,
-  Italian, and Portuguese ship in the default pack; other packs download in-app
-  with resume, progress, and checksum verification.
-- **Hotkey and tray** — a global shortcut toggles captions. The tray menu can
-  also start/stop them, open the app, hide or move the overlay, or quit. On KDE
-  Wayland the default shortcut is registered directly with KDE's global
-  shortcut service; other Wayland desktops use the XDG GlobalShortcuts portal,
-  and X11 uses a native key grab.
-- **Sessions** — caption words, timings, source, and language are stored
-  locally in SQLite. Search, rename, delete, copy, and export to SRT, WebVTT, or
-  plain text. Empty sessions are discarded.
-- **Privacy** — audio stays in memory and is never written to disk. Caption
-  text is only stored when "Save caption sessions" is enabled. The only network
-  requests are explicit language-pack downloads and optional GitHub release
-  checks.
-- **One-click install support** — the Debian package bundles the English pack
-  and Silero VAD, so first-run setup works offline. The AppImage bundles the
-  same assets.
+## Features
 
-## Install
+* **Live overlay.** The overlay displays the latest one to three caption lines
+  above other applications. It never takes keyboard focus, and pointer input
+  passes through to the desktop. Font size, width, opacity, position, line
+  count, monitor, quiet collapse, high contrast, and reduced motion are
+  configurable. Choose **Move & resize on screen** in Settings to drag the
+  overlay and resize the caption panel directly.
+* **Audio capture.** Captionr accepts a microphone, system audio from the
+  desktop output, or a mix of both. Configured devices are remembered.
+* **Languages.** TinyASR language packs cover 75 languages and scripts. The
+  default pack includes English, Spanish, Italian, and Portuguese. Additional
+  packs can be downloaded from the Models page with resume support and SHA256
+  verification.
+* **Shortcut and tray.** A global shortcut toggles captions. The tray menu can
+  start or stop captions, open the app, hide or move the overlay, or quit
+  Captionr. On KDE Wayland the shortcut is registered directly with KDE's
+  global shortcut service. Other Wayland desktops use the XDG GlobalShortcuts
+  portal, and X11 uses a native key grab.
+* **Sessions.** Caption words, timings, source, and language are stored locally
+  in SQLite. Sessions can be searched, renamed, deleted, copied, and exported to
+  SRT, WebVTT, or plain text. Empty sessions are deleted automatically.
 
-Tagged builds produce two Linux artifacts under `target/release/bundle/`
-(and are uploaded by CI); attach them to a GitHub Release when publishing:
+## Installation
 
-- `Captionr_<version>_amd64.deb` — Debian/Ubuntu package.
-- `Captionr_<version>_amd64.AppImage` — portable executable.
+Release packages are available from GitHub Releases:
 
-For the `.deb`:
+* `Captionr_<version>_amd64.deb` for Debian and Ubuntu.
+* `Captionr_<version>_amd64.AppImage` for other Linux distributions.
+
+Install the Debian package and launch Captionr:
 
 ```bash
 sudo apt install ./Captionr_1.0.0_amd64.deb
 captionr
 ```
 
-For the AppImage:
+Run the AppImage:
 
 ```bash
 chmod +x Captionr_1.0.0_amd64.AppImage
 ./Captionr_1.0.0_amd64.AppImage
 ```
 
-Captionr needs a working PulseAudio server or PipeWire's PulseAudio
-compatibility. On Wayland, a compositor with `wlr-layer-shell` support (KDE
-Plasma is the tested one) gives the full overlay experience. The app creates a
-hidden desktop entry in `~/.local/share/applications` when the packaged one is
-not installed, so the GlobalShortcuts portal can find its app ID.
+The Debian package and AppImage include the default language pack and Silero
+VAD, so initial setup can be completed without a network connection.
 
-## First run
+Captionr requires a running PulseAudio server or PipeWire's PulseAudio
+compatibility. On Wayland, full overlay support requires a compositor that
+implements the wlr layer shell protocol. KDE Plasma is the tested compositor.
+When the packaged desktop entry is not installed, Captionr writes a hidden entry
+to `~/.local/share/applications` so the GlobalShortcuts portal can identify the
+app.
 
-Captionr's setup asks where it should listen, which language pack to use, and
-how captions should look. The default toggle shortcut is `Ctrl+Alt+C`. On KDE
-Wayland it is installed directly through KDE's global shortcut service, so
-there is no extra confirmation dialog. On other Wayland desktops the portal may
-ask for confirmation; accept it once. To change or restore the key, open
-**Settings → Shortcut** and use the shortcut/change button, or use your
-desktop's shortcut settings directly.
+## First launch
+
+Setup asks which audio source to capture, which language pack to use, and how
+captions should look. The default toggle shortcut is `Ctrl+Alt+C`. On KDE
+Wayland, the shortcut is registered directly through KDE's global shortcut
+service, so no additional confirmation dialog is needed. On other Wayland
+desktops, the portal may ask for confirmation once.
+
+To change or restore the key, open **Settings → Shortcut**. On X11, edit the
+preferred shortcut there. On Wayland, use the shortcut button to open the
+desktop's shortcut settings.
 
 ## Using Captionr
 
-1. Start captions from the **Live** page, the tray, or the shortcut.
-2. Speak or play audio. The overlay updates while speech is recognized and
-   collapses to a small "Captions on" pill when the stream is quiet.
-3. Stop with the same shortcut. The finalized words are saved to **Sessions**
-   if history is enabled.
+1. Start captions from the **Live** page, the tray menu, or the global shortcut.
+2. Speak or play audio. The overlay updates during speech and collapses to a
+   small "Captions on" indicator when the audio is quiet.
+3. Stop captions with the same shortcut. The finalized words are saved in
+   **Sessions** when history is enabled.
 
-The main window has five sections:
+The main window contains the following pages:
 
-| Page | Purpose |
-| --- | --- |
-| Live | Start/stop, source and language, live transcript, shortcut status |
-| Sessions | Local history, search, copy, SRT/VTT/TXT export |
-| Models | Download, remove, and activate language packs |
-| Settings | Audio devices, overlay style, shortcut, history, startup, updates |
-| About | Privacy, license, credits, diagnostics, release checks |
+* **Live:** Start and stop captions, choose the audio source and language, view
+  the live transcript, and check shortcut status.
+* **Sessions:** Browse local history, search, copy, and export captions.
+* **Models:** Download, remove, and activate language packs.
+* **Settings:** Configure audio devices, overlay appearance, shortcuts, history,
+  startup, and updates.
+* **About:** View privacy information, license details, credits, diagnostics, and
+  release checks.
 
 ## Privacy and security
 
-- Speech recognition runs locally using TinyASR.
-- Audio buffers are processed in memory and dropped; Captionr does not record
+* Speech recognition runs locally through TinyASR.
+* Audio buffers are processed in memory and discarded. Captionr does not record
   audio or video.
-- Caption text is stored in `captionr.sqlite3` under the app's data directory
+* Caption text is stored in `captionr.sqlite3` under the app's data directory
   only when session saving is enabled.
-- No analytics, account, remote logging, or telemetry.
-- The only outbound requests are:
-  - language-pack downloads from the pinned TinyASR revision on Hugging Face;
-  - optional update checks against the public GitHub Releases API.
-- Language packs are verified against SHA-256 hashes from the bundled manifest.
-- The app's webview uses a restrictive Content Security Policy and only
-  loads local application assets.
-- URLs opened from the app are restricted to Captionr/TinyASR project pages;
-  file-manager opens are restricted to Captionr's own data directories.
+* Captionr does not use analytics, accounts, remote logging, or telemetry.
+* The only network requests are downloads of language packs from the pinned
+  TinyASR revision on Hugging Face and optional update checks against the public
+  GitHub Releases API.
+* Language packs are verified against SHA256 hashes in the bundled manifest.
+* The app's webview uses a restrictive Content Security Policy and loads only
+  local application assets.
+* URLs opened from the app are restricted to Captionr and TinyASR project pages.
+  File manager opens are limited to Captionr's data directories.
 
-## Supported platform
+## Platform support
 
-**Linux 1.0** — tested on Ubuntu 26.04 with KDE Plasma 6.6 Wayland and PulseAudio
-(through PipeWire's PulseAudio protocol). X11 fallback is implemented and
-exercised on a virtual display. Other layer-shell Wayland compositors are
-best-effort; GNOME is not part of the tested support matrix.
+Captionr 1.0.0 supports Linux. It is tested on Ubuntu 26.04 with KDE Plasma 6.6
+on Wayland and PipeWire's PulseAudio compatibility. X11 is supported as a
+fallback and is tested on a virtual display. Other Wayland compositors that
+implement the wlr layer shell protocol may work, but they are not tested. GNOME
+is not supported.
 
-Windows and macOS are follow-up adapters. They are not part of this release.
+## Limitations
 
-## Known limitations
-
-- One language per session; there is no auto language detection, speaker
-  diarization, translation, or code-switching.
-- Captionr is a caption viewer, not a dictation tool: it never injects text into
-  another application.
-- No audio/video recording or importing existing media.
-- No in-app cue editing; export and edit SRT/VTT externally if needed.
-- Update checks notify and link to the release notes. Captionr does not
-  automatically download or install an update.
-- KDE Wayland uses KDE's global shortcut service for the toggle action. Other
-  Wayland desktops use the XDG GlobalShortcuts portal; if one leaves the
-  shortcut unassigned, assign it from Settings → Shortcut.
-- System-audio device names and availability come from the PulseAudio server
-  and can differ between headphones, speakers, and docks.
+* Captionr recognizes one language per session. It does not detect the language
+  automatically, separate speakers, translate, or switch languages within a
+  session.
+* Captionr is a caption viewer, not a dictation tool. It does not type into
+  other applications.
+* Audio and video are not recorded, and existing media cannot be imported.
+* Cue editing is not available inside the app. Export to SRT or WebVTT and edit
+  with another tool.
+* Update checks show release notes and a link to the release page. Updates are
+  not downloaded or installed automatically.
+* KDE Wayland uses KDE's global shortcut service for the toggle action. Other
+  Wayland desktops use the XDG GlobalShortcuts portal. If the shortcut is
+  unassigned, set it in Settings → Shortcut.
+* System audio device names and availability come from PulseAudio and can vary
+  by output.
 
 ## Development
 
 ### Requirements
 
-- Rust 1.100.1 with the `clippy` and `rustfmt` components (see
-  `rust-toolchain.toml`)
-- Node.js 24 and pnpm 12.30.1
-- Linux build and runtime libraries:
+* Rust 1.100.1 with the `clippy` and `rustfmt` components, as specified in
+  `rust-toolchain.toml`.
+* Node.js 24 and pnpm 12.30.1.
+* Linux build and runtime libraries:
   `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `libgtk-layer-shell-dev`,
   `libpulse-dev`, `libayatana-appindicator3-dev`, `libxdo-dev`, `librsvg2-dev`,
-  `librsvg2-bin`, `patchelf`, and `build-essential`
-- A PulseAudio or PipeWire-Pulse session for live-caption tests
-- The pinned model assets (fetched by `scripts/fetch_models.sh`) for compiling
-  the Tauri crate and building release packages
+  `librsvg2-bin`, `patchelf`, and `build-essential`.
+* A PulseAudio or PipeWire session for live caption tests.
+* The pinned model assets, fetched by `scripts/fetch_models.sh`, are required
+  to compile the Tauri crate and build release packages.
 
 ### Commands
 
 ```bash
 pnpm install
-pnpm build                 # TypeScript check + Vite production build
+pnpm build
 
 # Run the app
 pnpm tauri dev
 
-# Fetch the pinned default model + Silero VAD into ./models.
-# Tauri's build script verifies these resources, so fetch them before compiling
-# or testing the Tauri crate.
+# Fetch the pinned default model and Silero VAD into ./models
 bash scripts/fetch_models.sh
 
-# Unit and integration tests
+# Run tests and lints
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 
-# Regenerate Vector C PNG exports and the app/tray icon set
+# Regenerate the Vector C exports and app icons
 bash scripts/export_brand_assets.sh
 
-# Create .deb + AppImage releases (fetches models if missing)
+# Build .deb and AppImage packages
 pnpm tauri build
 ```
 
-The app stores per-user data under the XDG directories. For isolated tests,
-point `CAPTIONR_HOME` at a directory; Captionr will use `config/`, `data/`, and
-`state/` beneath it. `CAPTIONR_MODEL_DIR` can point at an extra bundle of
-model files. An audio-server test is skipped automatically when no
-PulseAudio/PipeWire session is available.
+Captionr stores application data in the XDG directories for the current user.
+To isolate a test run, set `CAPTIONR_HOME` to a directory. Captionr uses
+`config/`, `data/`, and `state/` beneath that directory. `CAPTIONR_MODEL_DIR`
+can point to an additional set of model files. Tests that require an audio
+server are skipped automatically when no PulseAudio or PipeWire session is
+available.
 
 ### Repository layout
 
 ```text
 crates/caption-core/       ASR engine worker, caption projection, cue export, SQLite, models, settings
 crates/caption-audio/      PulseAudio/PipeWire capture and device inventory
-crates/caption-platform/   layer-shell FFI, KGlobalAccel, GlobalShortcuts portal, screen-lock watcher
+crates/caption-platform/   layer shell FFI, KGlobalAccel, GlobalShortcuts portal, screen lock watcher
 src-tauri/                 Tauri app: controller, commands, tray, overlay, windows, packaging
 src/                       React UI: live, sessions, models, settings, onboarding, overlay
-branding/                  Vector C master mark, variants, exports, and usage notes
-scripts/                   model fetch/verify, brand export, and manifest generation
+branding/                  Vector C mark, variants, exports, and usage notes
+scripts/                   model fetch and verify, brand export, and manifest generation
 ```
 
 ## License
 
-Captionr is licensed under **GPL-3.0-or-later**. The TinyASR runtime and model
-files are also GPL-3.0-or-later with an additional app-store permission; see
-[LICENSE](LICENSE) and [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md).
+Captionr is licensed under the GNU General Public License version 3 or later.
+The TinyASR runtime and model files are also licensed under the GNU GPL version
+3 or later with an additional app store permission. See [LICENSE](LICENSE) and
+[LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md).
 
-Third-party credits, including Silero VAD (MIT), YODAS v3 (CC BY 3.0), and
-runtime libraries, are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Credits for third party components, including Silero VAD (MIT), YODAS v3 (CC BY
+3.0), and runtime libraries, are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Because Captionr is GPL software, any binary distribution must be accompanied by
 the complete corresponding source.
