@@ -95,6 +95,26 @@ impl Default for CueOptions {
     }
 }
 
+impl CueOptions {
+    /// Fit live caption blocks to the rendered overlay window.
+    ///
+    /// The webview wraps text in pixels, while cue segmentation counts display
+    /// columns. Estimate the line capacity from the overlay width and font size
+    /// so a completed block fits its configured line count without relying on
+    /// the export defaults.
+    pub fn for_live(max_width: u32, font_size: u32, lines: u32) -> Self {
+        let inner_width = max_width.saturating_sub(44).max(200) as f32;
+        let column_width = font_size.clamp(12, 96) as f32 * 0.52;
+        let max_columns = (inner_width / column_width).floor() as usize;
+
+        Self {
+            max_columns: max_columns.clamp(18, 120),
+            max_lines: lines.clamp(1, 3) as usize,
+            ..Self::default()
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum CaptionFormat {
@@ -279,7 +299,7 @@ fn push_group(
     words: &[CaptionWord],
     group: Range<usize>,
     options: &CueOptions,
-    cues: &mut Vec<CaptionCue>,
+    cues: &mut Vec<(Range<usize>, CaptionCue)>,
 ) {
     let mut start = group.start;
     while start < group.end {
@@ -305,27 +325,23 @@ fn push_group(
             }
         }
 
-        cues.push(make_cue(&words[start..=split], options));
+        cues.push((start..split + 1, make_cue(&words[start..=split], options)));
         start = split + 1;
     }
 }
 
-/// Build subtitle cues from finalized words.
-pub fn build_cues(words: &[CaptionWord], options: &CueOptions) -> Vec<CaptionCue> {
-    let cleaned: Vec<CaptionWord> = words
-        .iter()
-        .filter(|word| !word.text.trim().is_empty())
-        .cloned()
-        .collect();
-    if cleaned.is_empty() {
-        return Vec::new();
-    }
-
+fn build_cue_ranges_clean(
+    words: &[CaptionWord],
+    options: &CueOptions,
+) -> Vec<(Range<usize>, CaptionCue)> {
     let mut cues = Vec::new();
-    for group in group_bounds(&cleaned, options) {
-        push_group(&cleaned, group, options, &mut cues);
+    for group in group_bounds(words, options) {
+        push_group(words, group, options, &mut cues);
     }
+    cues
+}
 
+fn finalize_cue_times(cues: &mut [CaptionCue], options: &CueOptions) {
     // Cues must be ordered and must not overlap. Word timings normally already
     // satisfy this; the pass makes hand-edited or imperfect timings safe.
     let mut previous_end = 0i64;
@@ -353,8 +369,95 @@ pub fn build_cues(words: &[CaptionWord], options: &CueOptions) -> Vec<CaptionCue
         }
         cues[index].end_ms = cues[index].end_ms.max(start + 1);
     }
+}
 
+/// Build subtitle cues from finalized words.
+pub fn build_cues(words: &[CaptionWord], options: &CueOptions) -> Vec<CaptionCue> {
+    let cleaned: Vec<CaptionWord> = words
+        .iter()
+        .filter(|word| !word.text.trim().is_empty())
+        .cloned()
+        .collect();
+    if cleaned.is_empty() {
+        return Vec::new();
+    }
+
+    let mut cues: Vec<CaptionCue> = build_cue_ranges_clean(&cleaned, options)
+        .into_iter()
+        .map(|(_, cue)| cue)
+        .collect();
+    finalize_cue_times(&mut cues, options);
     cues
+}
+
+/// Buffers finalized words and releases caption blocks for a live overlay.
+///
+/// The buffer never reads partial ASR hypotheses. A block is released when
+/// finalized punctuation ends the sentence. Long speech is split into complete
+/// cues by the cue builder, and the trailing cue stays buffered until the next
+/// commit or a flush at the end of a session.
+#[derive(Clone, Debug, Default)]
+pub struct LiveCaptionBuffer {
+    pending: Vec<CaptionWord>,
+}
+
+impl LiveCaptionBuffer {
+    pub fn clear(&mut self) {
+        self.pending.clear();
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.pending.is_empty()
+    }
+
+    pub fn push_final(&mut self, words: &[CaptionWord], options: &CueOptions) -> Vec<CaptionCue> {
+        self.pending.extend(
+            words
+                .iter()
+                .filter(|word| !word.text.trim().is_empty())
+                .cloned(),
+        );
+        if self.pending.is_empty() {
+            return Vec::new();
+        }
+
+        let mut ready = build_cue_ranges_clean(&self.pending, options);
+        if ready.is_empty() {
+            return Vec::new();
+        }
+
+        let sentence_done = self
+            .pending
+            .last()
+            .is_some_and(|word| ends_sentence(&word.text));
+        let ready_count = if sentence_done {
+            ready.len()
+        } else {
+            ready.len().saturating_sub(1)
+        };
+        if ready_count == 0 {
+            return Vec::new();
+        }
+
+        let consumed = ready[ready_count - 1].0.end;
+        let cues = ready.drain(..ready_count).map(|(_, cue)| cue).collect();
+        self.pending.drain(..consumed);
+        cues
+    }
+
+    pub fn flush(&mut self, options: &CueOptions) -> Vec<CaptionCue> {
+        if self.pending.is_empty() {
+            return Vec::new();
+        }
+
+        let mut cues: Vec<CaptionCue> = build_cue_ranges_clean(&self.pending, options)
+            .into_iter()
+            .map(|(_, cue)| cue)
+            .collect();
+        finalize_cue_times(&mut cues, options);
+        self.pending.clear();
+        cues
+    }
 }
 
 fn format_time(ms: i64, separator: char) -> String {
@@ -562,5 +665,72 @@ mod tests {
         assert!(build_cues(&[], &CueOptions::default()).is_empty());
         assert_eq!(to_srt(&[], 0), "");
         assert_eq!(to_vtt(&[], 0), "WEBVTT\n\n");
+    }
+
+    #[test]
+    fn live_buffer_releases_complete_sentences() {
+        let mut buffer = LiveCaptionBuffer::default();
+        let options = CueOptions::for_live(1040, 24, 2);
+
+        assert!(
+            buffer
+                .push_final(&[word("Hello", 0.0, 0.4, false)], &options)
+                .is_empty()
+        );
+
+        let cues = buffer.push_final(&[word("world.", 0.4, 0.8, false)], &options);
+        assert_eq!(cues.len(), 1);
+        assert_eq!(cues[0].lines, vec!["Hello world."]);
+        assert!(buffer.is_empty());
+    }
+
+    #[test]
+    fn live_buffer_splits_long_speech_into_flushable_blocks() {
+        let mut buffer = LiveCaptionBuffer::default();
+        let options = CueOptions {
+            max_columns: 12,
+            max_lines: 1,
+            ..CueOptions::default()
+        };
+        let words = [
+            "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+        ]
+        .iter()
+        .enumerate()
+        .map(|(index, text)| word(text, index as f32 * 0.4, (index + 1) as f32 * 0.4, false))
+        .collect::<Vec<_>>();
+
+        let ready = buffer.push_final(&words, &options);
+        assert!(!ready.is_empty());
+        assert!(!buffer.is_empty());
+
+        let mut cues = ready;
+        cues.extend(buffer.flush(&options));
+        let lines = cues
+            .into_iter()
+            .flat_map(|cue| cue.lines)
+            .collect::<Vec<_>>();
+        assert_eq!(
+            lines.join(" "),
+            "one two three four five six seven eight nine ten"
+        );
+        assert!(buffer.is_empty());
+    }
+
+    #[test]
+    fn live_buffer_flushes_pending_text_at_session_end() {
+        let mut buffer = LiveCaptionBuffer::default();
+        let options = CueOptions::for_live(1040, 24, 2);
+
+        assert!(
+            buffer
+                .push_final(&[word("Unfinished", 0.0, 0.5, false)], &options)
+                .is_empty()
+        );
+
+        let cues = buffer.flush(&options);
+        assert_eq!(cues.len(), 1);
+        assert_eq!(cues[0].lines, vec!["Unfinished"]);
+        assert!(buffer.is_empty());
     }
 }

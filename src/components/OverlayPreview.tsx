@@ -10,6 +10,7 @@ export function OverlayPreview({
   settings: OverlaySettings;
   compact?: boolean;
 }) {
+  const sentenceBlocks = settings.caption_mode === "sentence_blocks";
   const previewStyle = {
     "--preview-font-size": `${compact ? Math.max(14, Math.min(22, settings.font_size * 0.4)) : Math.max(18, Math.min(30, settings.font_size * 0.55))}px`,
     "--preview-width": compact
@@ -24,7 +25,7 @@ export function OverlayPreview({
       } ${compact ? "is-compact" : ""}`}
     >
       <div className="overlay-preview-pill" style={previewStyle}>
-        {settings.show_metadata ? (
+        {settings.show_metadata && !sentenceBlocks ? (
           <div className="preview-meta">
             <span className="preview-dot" /> Captions on · System audio · English
           </div>
